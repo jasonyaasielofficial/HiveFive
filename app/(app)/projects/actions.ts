@@ -1,0 +1,34 @@
+"use server";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/supabase";
+
+const done = (path: string, error: { message: string } | null) => {
+  if (error) redirect(`${path}?msg=${encodeURIComponent(error.message)}`);
+  revalidatePath("/", "layout");
+  redirect(`${path}?msg=Saved.`);
+};
+
+export async function membership(pid: string, act: "join" | "accept" | "approve" | "remove" | "invite", user: string | null, form: FormData) {
+  const supabase = await db();
+  const me = (await supabase.auth.getUser()).data.user!.id;
+  const uid = user ?? (act === "invite" ? String(form.get("user") ?? "") : me);
+  const t = supabase.from("project_members");
+  let res;
+  if (act === "join") {
+    const { data } = await supabase.from("projects").select("join_policy").eq("id", pid).single();
+    res = await t.insert({ project_id: pid, user_id: uid, status: data?.join_policy === "open" ? "active" : "pending" });
+  } else if (act === "invite") res = await t.insert({ project_id: pid, user_id: uid, status: "invited" });
+  else if (act === "remove") res = await t.delete().eq("project_id", pid).eq("user_id", uid);
+  else res = await t.update({ status: "active" }).eq("project_id", pid).eq("user_id", uid);
+  done(`/projects/${pid}`, res.error);
+}
+
+export async function saveProject(id: string | null, form: FormData) {
+  const get = (k: string) => String(form.get(k) ?? "").trim() || null;
+  const row = { name: get("name"), description: get("description"), coordinator_id: get("coordinator_id"),
+    join_policy: get("join_policy"), category: get("category"), start_date: get("start_date"), end_date: get("end_date") };
+  const t = (await db()).from("projects");
+  const res = id ? await t.update(row).eq("id", id).select("id") : await t.insert(row).select("id");
+  done(id ? `/projects/${id}` : "/projects", res.error ?? (res.data?.length ? null : { message: "Not authorised." }));
+}

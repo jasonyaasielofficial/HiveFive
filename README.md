@@ -1,0 +1,44 @@
+# HiveFive: database layer
+
+## Setup
+
+1. Create a project at supabase.com.
+2. In the SQL Editor, run `supabase/migrations/001\_schema.sql`, then `002\_security.sql`, then `supabase/seed.sql`.
+3. Register your own account (Authentication > Users > Add user), then make it Super Admin:
+
+update user\_roles set role = 'super\_admin'
+       where user\_id = (select id from profiles where email = 'you@example.com');
+
+
+## Keys (for the app phases)
+
+&#x20;   NEXT\_PUBLIC\_SUPABASE\_URL=
+    NEXT\_PUBLIC\_SUPABASE\_ANON\_KEY=
+    SUPABASE\_SERVICE\_ROLE\_KEY=   # server only
+    RESEND\_API\_KEY=              # server only
+
+
+## Roadmap
+
+1. Next.js app, authentication, basic dashboard
+2. Events, calendar, search
+3. Projects, registration
+4. Reminder job, emails, in-app notifications
+5. Admin panel, analytics, tasks, attachments and file storage
+6. Testing, security review, deployment
+
+## Run the app (phase 1)
+
+1. Copy `.env.example` to `.env.local` and add your Supabase URL and anon (publishable) key.
+2. In Supabase, Authentication > URL Configuration: set Site URL to `http://localhost:3000` and add redirect URL `http://localhost:3000/\*\*`.
+3. `npm install`, then `npm run dev`, and open http://localhost:3000.
+4. Open email links in the same browser you signed up or requested the reset in.
+
+## Reminders (phase 4)
+
+1. Run `supabase/migrations/005\_notifications.sql`.
+2. Add to `.env.local`: `SUPABASE\_SERVICE\_ROLE\_KEY` (secret key), `RESEND\_API\_KEY`, `EMAIL\_FROM=HiveFive <onboarding@resend.dev>`, and `CRON\_SECRET` (any long random text).
+3. Restart, then trigger a run in PowerShell:
+`Invoke-RestMethod http://localhost:3000/api/cron/reminders -Headers @{Authorization="Bearer YOUR\_CRON\_SECRET"}`
+4. `vercel.json` runs it daily around 07:00 Sri Lanka time once deployed to Vercel.
+
