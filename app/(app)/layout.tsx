@@ -1,5 +1,6 @@
 import { logout } from "@/app/actions";
 import { db } from "@/lib/supabase";
+import Link from "next/link";
 import Nav from "./nav";
 
 export default async function Shell({ children }: { children: React.ReactNode }) {
@@ -13,7 +14,9 @@ export default async function Shell({ children }: { children: React.ReactNode })
   return (
     <div className="min-h-screen md:flex">
       <aside className="sidebar flex flex-wrap items-center justify-between gap-3 p-3 md:sticky md:top-0 md:h-screen md:w-60 md:flex-col md:flex-nowrap md:items-stretch md:justify-start md:overflow-y-auto">
-        <span className="font-display flex items-center gap-2 px-2 text-xl font-bold"><span className="hex h-6 w-7 bg-amber-400" />HiveFive</span>
+        <Link href="/" aria-label="HiveFive home" className="font-display flex items-center gap-2 px-2 text-xl font-bold hover:opacity-80">
+          <span className="hex h-6 w-7 bg-amber-400" />HiveFive
+        </Link>
         <Nav unread={count ?? 0} admin={role?.role === "admin" || role?.role === "super_admin"} />
         <div className="w-full px-2 text-sm md:mt-auto">
           <p className="truncate font-semibold">{me?.full_name || "Unnamed member"}</p>

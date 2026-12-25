@@ -19,12 +19,24 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const days = Array.from({ length: view === "month" ? 42 : view === "week" ? 7 : 1 }, (_, i) => addDays(start, i));
   const url = (o: Record<string, string>) => `/calendar?${new URLSearchParams({ view, date, filter, ...o })}`;
   const step = (n: number) => view === "month" ? addDays(`${month}-15`, n * 30) : addDays(date, n * (view === "week" ? 7 : 1));
+  const shiftYear = (n: number) => {
+    const [year, month, day] = date.split("-").map(Number);
+    const nextYear = year + n;
+    const lastDay = new Date(Date.UTC(nextYear, month, 0)).getUTCDate();
+    return `${nextYear}-${String(month).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+  };
   const chip = (e: Ev) => <Link key={e.id} href={`/events/${e.id}`} title={e.title} className="mt-1 block truncate border-l-4 pl-1 text-xs" style={{ borderColor: e.event_categories.color }}>{e.title}</Link>;
   return (
     <div>
       <h1 className="font-display text-3xl font-bold">{new Date(date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</h1>
       <nav className="my-3 flex flex-wrap gap-3 text-sm">
-        {view !== "agenda" && <><Link href={url({ date: step(-1) })}>← Previous</Link><Link href={url({ date: today() })}>Today</Link><Link href={url({ date: step(1) })}>Next →</Link></>}
+        {view !== "agenda" && <>
+          <Link href={url({ date: shiftYear(-1) })}>← Previous year</Link>
+          <Link href={url({ date: step(-1) })}>← Previous</Link>
+          <Link href={url({ date: today() })}>Today</Link>
+          <Link href={url({ date: step(1) })}>Next →</Link>
+          <Link href={url({ date: shiftYear(1) })}>Next year →</Link>
+        </>}
         {["month","week","day","agenda"].map((v) => <Link key={v} href={url({ view: v })} className={v === view ? "font-bold underline" : ""}>{v}</Link>)}
         <a href="/events/ics">Export all (.ics)</a>
       </nav>
