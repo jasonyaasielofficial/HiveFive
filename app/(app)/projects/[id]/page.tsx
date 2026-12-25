@@ -1,9 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, Users } from "lucide-react";
+import { ArrowLeft, Calendar, Trash2, Users } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
 import { allEvents, when } from "@/lib/events";
-import { membership } from "../actions";
+import { deleteProject, deleteProjectEvent, membership } from "../actions";
 import ProjectForm from "../form";
 
 export default async function Page({
@@ -92,11 +92,29 @@ export default async function Page({
         {projectEvents.length ? (
           <ul className="divide-y divide-[var(--line)]">
             {projectEvents.map((e) => (
-              <li key={e.id} className="py-2.5 first:pt-0 last:pb-0">
-                <Link href={`/events/${e.id}`} className="font-medium hover:text-amber-600 hover:underline dark:hover:text-amber-400">
-                  {e.title}
-                </Link>
-                <p className="text-xs text-[var(--muted)]">{when(e)}</p>
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <Link href={`/events/${e.id}`} className="font-medium hover:text-[#ffb000] hover:underline">
+                    {e.title}
+                  </Link>
+                  <p className="text-xs text-[var(--muted)]">{when(e)}</p>
+                </div>
+                {admin && (
+                  <details className="relative shrink-0">
+                    <summary className="hf-btn-danger list-none py-1 text-xs">
+                      <Trash2 size={13} />
+                      Delete
+                    </summary>
+                    <div className="hf-card absolute right-0 z-20 mt-1.5 w-52 space-y-2 p-3 shadow-lg">
+                      <p className="text-xs text-[var(--muted)]">Delete only this event?</p>
+                      <form action={deleteProjectEvent.bind(null, id, e.id)}>
+                        <button type="submit" className="hf-btn-danger w-full py-1 text-xs">
+                          Confirm delete
+                        </button>
+                      </form>
+                    </div>
+                  </details>
+                )}
               </li>
             ))}
           </ul>
@@ -151,10 +169,33 @@ export default async function Page({
       </section>
 
       {admin && (
-        <details className="hf-card p-5 sm:p-6">
-          <summary className="font-display cursor-pointer text-lg font-bold">Project settings</summary>
-          <ProjectForm project={p} people={people.data ?? []} />
-        </details>
+        <>
+          <details className="hf-card p-5 sm:p-6">
+            <summary className="font-display cursor-pointer text-lg font-bold">Project settings</summary>
+            <ProjectForm project={p} people={people.data ?? []} />
+          </details>
+
+          <section className="hf-card space-y-3 border-red-500/30 bg-red-500/[0.03] p-5 sm:p-6">
+            <h2 className="font-display text-lg font-bold text-red-500">Danger zone</h2>
+            <p className="text-sm text-[var(--muted)]">
+              Deleting this main project will also permanently delete all of its events (sub-parts) and memberships.
+            </p>
+            <details className="inline-block">
+              <summary className="hf-btn-danger list-none">
+                <Trash2 size={15} />
+                Delete main project
+              </summary>
+              <div className="mt-3 flex flex-wrap items-center gap-3">
+                <span className="text-xs text-[var(--muted)]">This cannot be undone.</span>
+                <form action={deleteProject.bind(null, id)}>
+                  <button type="submit" className="hf-btn-danger">
+                    Yes, delete project &amp; all sub-parts
+                  </button>
+                </form>
+              </div>
+            </details>
+          </section>
+        </>
       )}
     </div>
   );

@@ -32,3 +32,28 @@ export async function saveProject(id: string | null, form: FormData) {
   const res = id ? await t.update(row).eq("id", id).select("id") : await t.insert(row).select("id");
   done(id ? `/projects/${id}` : "/projects", res.error ?? (res.data?.length ? null : { message: "Not authorised." }));
 }
+
+export async function deleteProject(id: string) {
+  const supabase = await db();
+  const { data: admin } = await supabase.rpc("is_admin");
+  if (!admin) done(`/projects/${id}`, { message: "Not authorised." });
+
+  const evRes = await supabase.from("events").delete().eq("project_id", id);
+  if (evRes.error) done(`/projects/${id}`, evRes.error);
+
+  const projRes = await supabase.from("projects").delete().eq("id", id).select("id");
+  if (projRes.error) done(`/projects/${id}`, projRes.error);
+  if (!projRes.data?.length) done(`/projects/${id}`, { message: "Not authorised." });
+
+  revalidatePath("/", "layout");
+  redirect("/projects?msg=Project%20and%20all%20its%20events%20deleted.");
+}
+
+export async function deleteProjectEvent(projectId: string, eventId: string) {
+  const supabase = await db();
+  const { data: admin } = await supabase.rpc("is_admin");
+  if (!admin) done(`/projects/${projectId}`, { message: "Not authorised." });
+
+  const res = await supabase.from("events").delete().eq("id", eventId).eq("project_id", projectId).select("id");
+  done(`/projects/${projectId}`, res.error ?? (res.data?.length ? null : { message: "Could not delete event." }));
+}
