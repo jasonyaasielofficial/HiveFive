@@ -2,7 +2,7 @@ import { Info, Users } from "lucide-react";
 
 const coreTeam = [
   "Jason Yaasiel",
-  "Titus",
+  "Titus Senthilkumaran",
   "Akshitha Vengadesan",
   "Boas Flaming",
   "Janarthani Krishna",
