@@ -28,7 +28,7 @@ export async function deleteAccount(_previous: DeleteAccountState, form: FormDat
   });
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
-    return { error: `Couldn't delete your account: ${error.message} [key type: ${serviceRoleKey.slice(0, 10)}]` };
+    return { error: `Couldn't delete your account: ${error.message}` };
   }
 
   redirect("/auth/login?msg=Your%20account%20has%20been%20deleted.");
