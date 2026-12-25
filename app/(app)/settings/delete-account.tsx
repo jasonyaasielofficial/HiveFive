@@ -20,7 +20,7 @@ export default function DeleteAccount() {
         maxLength={6}
         pattern="DELETE"
         required
-        className="block w-full"
+        className="hf-input"
         aria-describedby={state.error ? "delete-account-error" : undefined}
       />
       {state.error && <p id="delete-account-error" className="text-sm font-medium text-red-700 dark:text-red-300" role="alert">{state.error}</p>}

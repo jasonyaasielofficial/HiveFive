@@ -1,63 +1,238 @@
+import Link from "next/link";
+import { ArrowRight, Bell, Calendar, CalendarClock, Clock, FolderKanban, Plus, Sparkles } from "lucide-react";
 import { db } from "@/lib/supabase";
 
-type Ev = { id: string; title: string; description: string | null; start_date: string; end_date: string | null; start_time: string | null;
-  deadline_type: string | null; project_id: string | null; created_by: string | null; event_categories: { name: string; color: string } };
+type Ev = {
+  id: string;
+  title: string;
+  description: string | null;
+  start_date: string;
+  end_date: string | null;
+  start_time: string | null;
+  deadline_type: string | null;
+  project_id: string | null;
+  created_by: string | null;
+  event_categories: { name: string; color: string };
+};
 
 export default async function Dashboard() {
   const supabase = await db();
   const uid = (await supabase.auth.getUser()).data.user!.id;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
   const [ev, mem, reg, note] = await Promise.all([
-    supabase.from("events").select("*, event_categories(name,color)").eq("status", "published").eq("date_precision", "exact")
-      .or(`end_date.gte.${today},and(end_date.is.null,start_date.gte.${today})`).order("start_date"),
+    supabase
+      .from("events")
+      .select("*, event_categories(name,color)")
+      .eq("status", "published")
+      .eq("date_precision", "exact")
+      .or(`end_date.gte.${today},and(end_date.is.null,start_date.gte.${today})`)
+      .order("start_date"),
     supabase.from("project_members").select("project_id, projects(name)").eq("user_id", uid).eq("status", "active"),
     supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
-    supabase.from("notifications").select("id,message").order("created_at", { ascending: false }).limit(5),
+    supabase.from("notifications").select("id,message,created_at,read_at").order("created_at", { ascending: false }).limit(5),
   ]);
-  if (ev.error || mem.error || reg.error || note.error) return <p role="alert">Couldn’t load your dashboard. Refresh to try again.</p>;
+
+  if (ev.error || mem.error || reg.error || note.error) {
+    return (
+      <div className="hf-card p-6" role="alert">
+        <p className="font-semibold text-red-600 dark:text-red-400">Couldn’t load your dashboard. Refresh to try again.</p>
+      </div>
+    );
+  }
 
   const events = ev.data as unknown as Ev[];
   const projects = mem.data as unknown as { project_id: string; projects: { name: string } }[];
   const days = (d: string) => Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
   const due = (e: Ev) => days((e.deadline_type && e.end_date) || e.start_date);
-  const status = (e: Ev) => reg.data.some((r) => r.event_id === e.id) ? "Registered"
-    : projects.some((p) => p.project_id === e.project_id) ? "Your project" : e.created_by === uid ? "Created by you" : "";
+  const status = (e: Ev) =>
+    reg.data.some((r) => r.event_id === e.id)
+      ? "Registered"
+      : projects.some((p) => p.project_id === e.project_id)
+        ? "Your project"
+        : e.created_by === uid
+          ? "Created by you"
+          : "";
+
   const mine = events.filter(status);
   const deadlines = events.filter((e) => e.deadline_type && due(e) <= 7).sort((a, b) => due(a) - due(b));
-  const stats = [["Upcoming events", events.length], ["My events", mine.length], ["My deadlines", mine.filter((e) => e.deadline_type).length],
-    ["Events this week", events.filter((e) => days(e.start_date) <= 6).length], ["My projects", projects.length]];
 
-  const row = (e: Ev) => {
+  const stats = [
+    { label: "Upcoming events", value: events.length, icon: Calendar },
+    { label: "My events", value: mine.length, icon: Sparkles },
+    { label: "My deadlines", value: mine.filter((e) => e.deadline_type).length, icon: Clock },
+    { label: "This week", value: events.filter((e) => days(e.start_date) <= 6).length, icon: CalendarClock },
+    { label: "My projects", value: projects.length, icon: FolderKanban },
+  ];
+
+  const renderEventRow = (e: Ev) => {
     const n = due(e);
-    const tone = n <= 1 ? "bg-red-600 text-white" : n <= 3 ? "bg-orange-500 text-black" : n <= 7 ? "bg-amber-300 text-black" : "bg-current/10";
+    const tone =
+      n <= 1
+        ? "bg-red-600 text-white"
+        : n <= 3
+          ? "bg-orange-500 text-white"
+          : n <= 7
+            ? "bg-amber-400 text-black"
+            : "bg-[var(--card-muted)] text-[var(--fg)]";
+    const badge = status(e);
+
     return (
-      <li key={e.id} className="flex gap-4 border-b border-current/10 py-3">
-        <span className={`hex grid h-14 w-16 shrink-0 place-items-center text-sm font-bold ${tone}`}>{n <= 0 ? (e.deadline_type ? "Today" : "Now") : `${n}d`}</span>
-        <div>
-          <p className="font-semibold">{e.title}</p>
-          <p className="text-sm opacity-75"><span style={{ color: e.event_categories.color }}>● </span>{e.event_categories.name}, {e.start_date}
-            {e.end_date && e.end_date !== e.start_date && ` to ${e.end_date}`} {e.start_time?.slice(0, 5)} {status(e) && `(${status(e)})`}</p>
-          {e.description && <p className="text-sm">{e.description}</p>}
-        </div>
+      <li key={e.id}>
+        <Link
+          href={`/events/${e.id}`}
+          className="hf-card group flex items-start gap-3.5 p-3.5 transition hover:border-amber-400/60 sm:gap-4 sm:p-4"
+        >
+          <span className={`hex grid h-12 w-14 shrink-0 place-items-center text-xs font-bold sm:h-13 sm:w-15 sm:text-sm ${tone}`}>
+            {n <= 0 ? (e.deadline_type ? "Today" : "Now") : `${n}d`}
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="font-semibold group-hover:text-amber-600 dark:group-hover:text-amber-400">{e.title}</p>
+              {badge && (
+                <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                  {badge}
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)] sm:text-sm">
+              <span className="inline-flex items-center gap-1.5 font-medium text-[var(--fg)]/80">
+                <span className="h-2 w-2 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
+                {e.event_categories.name}
+              </span>
+              <span>•</span>
+              <span>
+                {e.start_date}
+                {e.end_date && e.end_date !== e.start_date && ` → ${e.end_date}`}
+                {e.start_time && ` · ${e.start_time.slice(0, 5)}`}
+              </span>
+            </p>
+            {e.description && <p className="mt-1.5 line-clamp-2 text-sm text-[var(--muted)]">{e.description}</p>}
+          </div>
+          <ArrowRight size={16} className="mt-1 shrink-0 text-[var(--muted)] opacity-0 transition group-hover:opacity-100" />
+        </Link>
       </li>
     );
   };
-  const h = "font-display text-xl font-bold mt-8 mb-2";
+
   return (
-    <div className="max-w-4xl">
-      <h1 className="font-display text-3xl font-bold">Dashboard</h1>
-      <p className="mt-3 flex flex-wrap gap-4 underline"><a href="/events/new">Create event</a><a href="/events">Browse events</a><a href="/calendar">View calendar</a><a href="/projects">My projects and invitations</a></p>
-      <dl className="mt-4 flex flex-wrap gap-x-10 gap-y-3">
-        {stats.map(([k, v]) => <div key={k}><dt className="text-sm opacity-70">{k}</dt><dd className="font-display text-3xl">{v}</dd></div>)}
-      </dl>
-      <h2 className={h}>Deadlines in the next 7 days</h2>
-      <ul>{deadlines.length ? deadlines.map(row) : <li>No deadlines this week.</li>}</ul>
-      <h2 className={h}>Upcoming events</h2>
-      <ul>{events.length ? events.slice(0, 8).map(row) : <li>No upcoming events.</li>}</ul>
-      <h2 className={h}>My projects</h2>
-      <p>{projects.map((p) => p.projects.name).join(", ") || "You haven’t joined a project yet."}</p>
-      <h2 className={h}>Notifications</h2>
-      <ul>{note.data.length ? note.data.map((n) => <li key={n.id}>{n.message}</li>) : <li>No notifications yet.</li>}</ul>
+    <div className="space-y-6 sm:space-y-8">
+      <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">Dashboard</h1>
+          <p className="mt-1 text-sm text-[var(--muted)]">Your upcoming events, deadlines, and project activity.</p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link href="/events/new" className="hf-btn-primary">
+            <Plus size={16} />
+            Create event
+          </Link>
+          <Link href="/events" className="hf-btn-secondary">
+            Browse events
+          </Link>
+          <Link href="/calendar" className="hf-btn-secondary">
+            Calendar
+          </Link>
+        </div>
+      </header>
+
+      <section aria-label="Overview stats" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+        {stats.map(({ label, value, icon: Icon }) => (
+          <div key={label} className="hf-card flex flex-col justify-between p-4">
+            <div className="flex items-center justify-between text-[var(--muted)]">
+              <span className="text-xs font-medium sm:text-sm">{label}</span>
+              <Icon size={16} className="shrink-0 text-amber-500" />
+            </div>
+            <p className="font-display mt-2 text-2xl font-bold sm:text-3xl">{value}</p>
+          </div>
+        ))}
+      </section>
+
+      <div className="grid gap-6 lg:grid-cols-3">
+        <div className="space-y-6 lg:col-span-2">
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold sm:text-xl">Deadlines in the next 7 days</h2>
+              <Link href="/events?show=deadlines" className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400">
+                View all
+              </Link>
+            </div>
+            {deadlines.length ? (
+              <ul className="space-y-2.5">{deadlines.map(renderEventRow)}</ul>
+            ) : (
+              <div className="hf-card p-6 text-center text-sm text-[var(--muted)]">No deadlines this week. You’re all caught up!</div>
+            )}
+          </section>
+
+          <section className="space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold sm:text-xl">Upcoming events</h2>
+              <Link href="/events" className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400">
+                Browse all
+              </Link>
+            </div>
+            {events.length ? (
+              <ul className="space-y-2.5">{events.slice(0, 8).map(renderEventRow)}</ul>
+            ) : (
+              <div className="hf-card p-6 text-center text-sm text-[var(--muted)]">No upcoming events scheduled yet.</div>
+            )}
+          </section>
+        </div>
+
+        <aside className="space-y-6">
+          <section className="hf-card p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display text-lg font-bold">My projects</h2>
+              <Link href="/projects" className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400">
+                Manage
+              </Link>
+            </div>
+            {projects.length ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                {projects.map((p) => (
+                  <Link
+                    key={p.project_id}
+                    href={`/projects/${p.project_id}`}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--line)] bg-[var(--card-muted)] px-3 py-1.5 text-sm font-medium transition hover:border-amber-400/60"
+                  >
+                    <FolderKanban size={14} className="text-amber-500" />
+                    {p.projects.name}
+                  </Link>
+                ))}
+              </div>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--muted)]">
+                You haven’t joined a project yet.{" "}
+                <Link href="/projects" className="font-medium text-[var(--fg)] underline">
+                  Explore projects
+                </Link>
+              </p>
+            )}
+          </section>
+
+          <section className="hf-card p-5">
+            <div className="flex items-center justify-between">
+              <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+                <Bell size={17} className="text-amber-500" />
+                Notifications
+              </h2>
+              <Link href="/notifications" className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400">
+                See all
+              </Link>
+            </div>
+            {note.data.length ? (
+              <ul className="mt-3 divide-y divide-[var(--line)]">
+                {note.data.map((n) => (
+                  <li key={n.id} className={`py-2.5 text-sm first:pt-0 last:pb-0 ${n.read_at ? "text-[var(--muted)]" : "font-medium"}`}>
+                    {n.message}
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--muted)]">No notifications yet.</p>
+            )}
+          </section>
+        </aside>
+      </div>
     </div>
   );
 }

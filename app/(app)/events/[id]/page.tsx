@@ -1,16 +1,35 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import {
+  ArrowLeft,
+  BellOff,
+  Bookmark,
+  CalendarPlus,
+  Clock,
+  ExternalLink,
+  FileText,
+  MapPin,
+  Paperclip,
+  Users,
+} from "lucide-react";
 import { db } from "@/lib/supabase";
 import { allEvents, today, when } from "@/lib/events";
 import { toggleMute } from "../../notifications/actions";
 import { attach, bookmark } from "../../extra-actions";
 import { changeEvent, register } from "../actions";
 
-export default async function Page({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string }> }) {
+export default async function Page({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<{ msg?: string }>;
+}) {
   const { id } = await params;
   const { msg } = await searchParams;
   const e = (await allEvents()).find((x) => x.id === id);
   if (!e) notFound();
+
   const supabase = await db();
   const uid = (await supabase.auth.getUser()).data.user!.id;
   const [{ data: admin }, logs, people] = await Promise.all([
@@ -18,55 +37,242 @@ export default async function Page({ params, searchParams }: { params: Promise<{
     supabase.from("activity_logs").select("*").eq("entity_id", id).order("created_at", { ascending: false }),
     supabase.from("member_directory").select("id,full_name"),
   ]);
-  const left = e.start_date ? Math.round((Date.parse((e.deadline_type && e.end_date) || e.start_date) - Date.parse(today())) / 86400000) : -1;
+
+  const left = e.start_date
+    ? Math.round((Date.parse((e.deadline_type && e.end_date) || e.start_date) - Date.parse(today())) / 86400000)
+    : -1;
+
   const [regs, counts] = await Promise.all([
     supabase.from("event_registrations").select("user_id").eq("event_id", id).eq("status", "registered"),
-    supabase.rpc("registration_counts")]);
+    supabase.rpc("registration_counts"),
+  ]);
   const count = (counts.data as { event_id: string; n: number }[] | null)?.find((c) => c.event_id === id)?.n ?? 0;
   const joined = regs.data?.some((r) => r.user_id === uid);
+
   const [mark, files] = await Promise.all([
     supabase.from("event_bookmarks").select("event_id").eq("event_id", id).eq("user_id", uid),
-    supabase.from("event_attachments").select("*").eq("event_id", id)]);
-  const links = await Promise.all((files.data ?? []).map(async (f) => ({ ...f,
-    url: (await supabase.storage.from("attachments").createSignedUrl(f.file_path, 3600, { download: f.file_name })).data?.signedUrl })));
+    supabase.from("event_attachments").select("*").eq("event_id", id),
+  ]);
+  const links = await Promise.all(
+    (files.data ?? []).map(async (f) => ({
+      ...f,
+      url: (await supabase.storage.from("attachments").createSignedUrl(f.file_path, 3600, { download: f.file_name })).data
+        ?.signedUrl,
+    }))
+  );
   const marked = !!mark.data?.length;
   const changed = (a: Record<string, unknown> | null, b: Record<string, unknown> | null) =>
     a && b ? Object.keys(b).filter((k) => k !== "updated_at" && a[k] !== b[k]).join(", ") : "";
-  const btn = (label: string, action: "published" | "cancelled" | "archived" | "delete") =>
-    <form action={changeEvent.bind(null, id, action)}><button className="underline">{label}</button></form>;
+  const canManage = admin || (e.created_by === uid && e.status !== "archived");
+
+  const actionBtn = (label: string, action: "published" | "cancelled" | "archived" | "delete", danger = false) => (
+    <form action={changeEvent.bind(null, id, action)}>
+      <button className={danger ? "hf-btn-danger" : "hf-btn-secondary"}>{label}</button>
+    </form>
+  );
+
   return (
-    <article className="max-w-2xl space-y-3">
-      {msg && <p role="status" className="rounded-lg bg-amber-400/20 p-3">{msg}</p>}
-      {e.banner_url && <img src={e.banner_url} alt="" className="max-h-56 w-full rounded-xl object-cover" />}
-      <h1 className="font-display text-3xl font-bold">{e.title}</h1>
-      <p><span style={{ color: e.event_categories.color }}>● </span>{e.event_categories.name}{e.projects && `, ${e.projects.name}`}{e.status !== "published" && ` (${e.status})`}</p>
-      <p className="font-semibold">{when(e)}{left >= 0 && `, ${left === 0 ? "today" : `${left} days left`}`}</p>
-      {e.venue && <p>Venue: {e.venue}</p>}{e.organizer && <p>Organizer: {e.organizer}</p>}
-      <p className="whitespace-pre-wrap">{e.description}</p>
-      <p className="flex flex-wrap gap-4 underline">
-        {e.registration_url && <a href={e.registration_url} target="_blank" rel="noreferrer">Register</a>}
-        {e.reference_url && <a href={e.reference_url} target="_blank" rel="noreferrer">More information</a>}
-        {e.start_date && <a href={`/events/ics?id=${id}`}>Add to my calendar</a>}
-      </p>
-      <form action={bookmark.bind(null, id, !marked)}><button className="underline">{marked ? "Remove bookmark" : "Bookmark"}</button></form>
-      {links.map((f) => <p key={f.id}><a className="underline" href={f.url}>{f.file_name}</a></p>)}
-      {(admin || e.created_by === uid) && <form action={attach.bind(null, id)}><input type="file" name="file" required aria-label="Attachment" /><button className="underline">Attach file (up to 4 MB)</button></form>}
-      {e.requires_registration && e.status === "published" && (
-        <div><p>{count} registered{e.registration_limit && ` of ${e.registration_limit} places`}</p>
-          <form action={register.bind(null, id, joined ? "cancelled" : "registered")}><button className="rounded-lg bg-amber-400 px-4 py-2 font-semibold text-black">{joined ? "Cancel registration" : "Register me"}</button></form></div>)}
-      {(admin || e.created_by === uid) && !!regs.data?.length && <details><summary className="cursor-pointer underline">Participants</summary>
-        <ul>{regs.data.map((r) => <li key={r.user_id}>{people.data?.find((p) => p.id === r.user_id)?.full_name || "Unnamed member"}</li>)}</ul></details>}
-      {(admin || (e.created_by === uid && e.status !== "archived")) && (
-        <div className="flex flex-wrap items-start gap-4 border-t border-current/10 pt-3">
-          <Link href={`/events/${id}/edit`} className="underline">Edit</Link>
-          {e.status === "published" ? btn("Cancel event", "cancelled") : btn("Publish", "published")}
-          {admin && e.status !== "archived" && btn("Archive", "archived")}
-          <details><summary className="cursor-pointer text-red-500">Delete</summary>{btn("Yes, delete permanently", "delete")}</details>
-        </div>)}
-      <form action={toggleMute.bind(null, id)}><button className="underline">Turn reminders for this event off or on</button></form>
-      <h2 className="font-display text-xl font-bold pt-4">History</h2>
-      <ul className="text-sm">{logs.data?.map((l) => <li key={l.id}>
-        {new Date(l.created_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}: {people.data?.find((p) => p.id === l.actor_id)?.full_name || (l.actor_id ? "A member" : "Calendar import")}, {l.action} {changed(l.old_data, l.new_data)}</li>)}</ul>
+    <article className="mx-auto max-w-3xl space-y-6">
+      <div>
+        <Link href="/events" className="inline-flex items-center gap-1.5 text-sm font-medium text-[var(--muted)] hover:text-[var(--fg)]">
+          <ArrowLeft size={15} />
+          All events
+        </Link>
+      </div>
+
+      {msg && (
+        <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
+          {msg}
+        </p>
+      )}
+
+      <div className="hf-card overflow-hidden">
+        {e.banner_url && <img src={e.banner_url} alt="" className="max-h-64 w-full object-cover" />}
+
+        <div className="space-y-5 p-5 sm:p-7">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--card-muted)] px-3 py-1 text-xs font-semibold">
+              <span className="h-2 w-2 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
+              {e.event_categories.name}
+            </span>
+            {e.projects && (
+              <span className="rounded-full border border-[var(--line)] px-3 py-1 text-xs font-medium text-[var(--muted)]">
+                {e.projects.name}
+              </span>
+            )}
+            {e.status !== "published" && (
+              <span className="rounded-full bg-amber-400/20 px-3 py-1 text-xs font-semibold capitalize text-[var(--soft-fg)]">
+                {e.status}
+              </span>
+            )}
+            {left >= 0 && (
+              <span className="ml-auto rounded-full bg-[var(--soft)] px-3 py-1 text-xs font-bold text-[var(--soft-fg)]">
+                {left === 0 ? "Today" : `${left} days left`}
+              </span>
+            )}
+          </div>
+
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{e.title}</h1>
+
+          <div className="grid gap-3 rounded-xl bg-[var(--card-muted)] p-4 text-sm sm:grid-cols-2">
+            <div className="flex items-start gap-2.5">
+              <Clock size={17} className="mt-0.5 shrink-0 text-amber-500" />
+              <div>
+                <p className="text-xs font-medium text-[var(--muted)]">Date & time</p>
+                <p className="font-semibold">{when(e)}</p>
+              </div>
+            </div>
+            {e.venue && (
+              <div className="flex items-start gap-2.5">
+                <MapPin size={17} className="mt-0.5 shrink-0 text-amber-500" />
+                <div>
+                  <p className="text-xs font-medium text-[var(--muted)]">Venue</p>
+                  <p className="font-semibold">{e.venue}</p>
+                </div>
+              </div>
+            )}
+            {e.organizer && (
+              <div className="flex items-start gap-2.5">
+                <Users size={17} className="mt-0.5 shrink-0 text-amber-500" />
+                <div>
+                  <p className="text-xs font-medium text-[var(--muted)]">Organizer</p>
+                  <p className="font-semibold">{e.organizer}</p>
+                </div>
+              </div>
+            )}
+          </div>
+
+          {e.description && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{e.description}</p>}
+
+          <div className="flex flex-wrap items-center gap-2.5 border-t border-[var(--line)] pt-4">
+            {e.requires_registration && e.status === "published" && (
+              <form action={register.bind(null, id, joined ? "cancelled" : "registered")}>
+                <button className={joined ? "hf-btn-secondary" : "hf-btn-primary"}>
+                  {joined ? "Cancel registration" : "Register me"}
+                </button>
+              </form>
+            )}
+            <form action={bookmark.bind(null, id, !marked)}>
+              <button className="hf-btn-secondary">
+                <Bookmark size={15} className={marked ? "fill-amber-400 text-amber-500" : ""} />
+                {marked ? "Bookmarked" : "Bookmark"}
+              </button>
+            </form>
+            {e.start_date && (
+              <a href={`/events/ics?id=${id}`} className="hf-btn-secondary">
+                <CalendarPlus size={15} />
+                Add to calendar
+              </a>
+            )}
+            {e.registration_url && (
+              <a href={e.registration_url} target="_blank" rel="noreferrer" className="hf-btn-secondary">
+                <ExternalLink size={15} />
+                External registration
+              </a>
+            )}
+            {e.reference_url && (
+              <a href={e.reference_url} target="_blank" rel="noreferrer" className="hf-btn-secondary">
+                <ExternalLink size={15} />
+                More info
+              </a>
+            )}
+            <form action={toggleMute.bind(null, id)}>
+              <button className="hf-btn-secondary" title="Toggle reminders">
+                <BellOff size={15} />
+                Toggle reminders
+              </button>
+            </form>
+          </div>
+
+          {e.requires_registration && e.status === "published" && (
+            <p className="text-sm text-[var(--muted)]">
+              <span className="font-semibold text-[var(--fg)]">{count}</span> registered
+              {e.registration_limit && ` of ${e.registration_limit} places`}
+            </p>
+          )}
+        </div>
+      </div>
+
+      {(links.length > 0 || admin || e.created_by === uid) && (
+        <section className="hf-card space-y-4 p-5 sm:p-6">
+          <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+            <Paperclip size={18} className="text-amber-500" />
+            Attachments
+          </h2>
+          {links.length > 0 ? (
+            <ul className="space-y-2">
+              {links.map((f) => (
+                <li key={f.id}>
+                  <a
+                    className="inline-flex items-center gap-2 rounded-lg border border-[var(--line)] px-3 py-2 text-sm font-medium transition hover:bg-[var(--card-muted)]"
+                    href={f.url}
+                  >
+                    <FileText size={15} className="text-amber-500" />
+                    {f.file_name}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">No attachments yet.</p>
+          )}
+          {(admin || e.created_by === uid) && (
+            <form action={attach.bind(null, id)} className="flex flex-col gap-2.5 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center">
+              <input type="file" name="file" required aria-label="Attachment" className="text-sm" />
+              <button className="hf-btn-secondary shrink-0">Attach file (up to 4 MB)</button>
+            </form>
+          )}
+        </section>
+      )}
+
+      {(admin || e.created_by === uid) && !!regs.data?.length && (
+        <details className="hf-card p-5 sm:p-6">
+          <summary className="font-display cursor-pointer text-lg font-bold">
+            Participants ({regs.data.length})
+          </summary>
+          <ul className="mt-3 grid gap-2 sm:grid-cols-2">
+            {regs.data.map((r) => (
+              <li key={r.user_id} className="rounded-lg bg-[var(--card-muted)] px-3 py-2 text-sm font-medium">
+                {people.data?.find((p) => p.id === r.user_id)?.full_name || "Unnamed member"}
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+
+      {canManage && (
+        <section className="hf-card space-y-3 p-5 sm:p-6">
+          <h2 className="font-display text-lg font-bold">Manage event</h2>
+          <div className="flex flex-wrap items-center gap-2.5">
+            <Link href={`/events/${id}/edit`} className="hf-btn-secondary">
+              Edit event
+            </Link>
+            {e.status === "published" ? actionBtn("Cancel event", "cancelled") : actionBtn("Publish", "published")}
+            {admin && e.status !== "archived" && actionBtn("Archive", "archived")}
+            <details className="inline-block">
+              <summary className="hf-btn-danger list-none">Delete</summary>
+              <div className="mt-2">{actionBtn("Yes, delete permanently", "delete", true)}</div>
+            </details>
+          </div>
+        </section>
+      )}
+
+      {!!logs.data?.length && (
+        <section className="hf-card space-y-3 p-5 sm:p-6">
+          <h2 className="font-display text-lg font-bold">History</h2>
+          <ul className="divide-y divide-[var(--line)] text-sm">
+            {logs.data.map((l) => (
+              <li key={l.id} className="py-2 first:pt-0 last:pb-0 text-[var(--muted)]">
+                <span className="font-medium text-[var(--fg)]">
+                  {people.data?.find((p) => p.id === l.actor_id)?.full_name || (l.actor_id ? "A member" : "Calendar import")}
+                </span>{" "}
+                {l.action} {changed(l.old_data, l.new_data)} ·{" "}
+                <span className="text-xs">{new Date(l.created_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </article>
   );
 }

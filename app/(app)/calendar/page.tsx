@@ -1,58 +1,213 @@
 import Link from "next/link";
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download } from "lucide-react";
 import { db } from "@/lib/supabase";
 import { addDays, allEvents, last, today, type Ev } from "@/lib/events";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams;
-  const view = p.view ?? "month", date = /^\d{4}-\d\d-\d\d$/.test(p.date ?? "") ? p.date! : today(), filter = p.filter ?? "";
+  const view = p.view ?? "month";
+  const date = /^\d{4}-\d\d-\d\d$/.test(p.date ?? "") ? p.date! : today();
+  const filter = p.filter ?? "";
+
   const supabase = await db();
   const uid = (await supabase.auth.getUser()).data.user!.id;
-  const [all, mem, reg] = await Promise.all([allEvents(),
+  const [all, mem, reg] = await Promise.all([
+    allEvents(),
     supabase.from("project_members").select("project_id").eq("user_id", uid).eq("status", "active"),
-    supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered")]);
-  const events = all.filter((e) => e.status === "published" && (!filter
-    || (filter === "projects" ? mem.data?.some((m) => m.project_id === e.project_id)
-      : filter === "registered" ? reg.data?.some((r) => r.event_id === e.id) : e.event_categories.name === filter)));
+    supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
+  ]);
+
+  const events = all.filter(
+    (e) =>
+      e.status === "published" &&
+      (!filter ||
+        (filter === "projects"
+          ? mem.data?.some((m) => m.project_id === e.project_id)
+          : filter === "registered"
+            ? reg.data?.some((r) => r.event_id === e.id)
+            : e.event_categories.name === filter))
+  );
+
   const month = date.slice(0, 7);
   const monday = (d: string) => addDays(d, -((new Date(d).getUTCDay() + 6) % 7));
   const start = view === "month" ? monday(`${month}-01`) : view === "week" ? monday(date) : date;
   const days = Array.from({ length: view === "month" ? 42 : view === "week" ? 7 : 1 }, (_, i) => addDays(start, i));
   const url = (o: Record<string, string>) => `/calendar?${new URLSearchParams({ view, date, filter, ...o })}`;
-  const step = (n: number) => view === "month" ? addDays(`${month}-15`, n * 30) : addDays(date, n * (view === "week" ? 7 : 1));
+  const step = (n: number) => (view === "month" ? addDays(`${month}-15`, n * 30) : addDays(date, n * (view === "week" ? 7 : 1)));
   const shiftYear = (n: number) => {
-    const [year, month, day] = date.split("-").map(Number);
+    const [year, m, d] = date.split("-").map(Number);
     const nextYear = year + n;
-    const lastDay = new Date(Date.UTC(nextYear, month, 0)).getUTCDate();
-    return `${nextYear}-${String(month).padStart(2, "0")}-${String(Math.min(day, lastDay)).padStart(2, "0")}`;
+    const lastDay = new Date(Date.UTC(nextYear, m, 0)).getUTCDate();
+    return `${nextYear}-${String(m).padStart(2, "0")}-${String(Math.min(d, lastDay)).padStart(2, "0")}`;
   };
-  const chip = (e: Ev) => <Link key={e.id} href={`/events/${e.id}`} title={e.title} className="mt-1 block truncate border-l-4 pl-1 text-xs" style={{ borderColor: e.event_categories.color }}>{e.title}</Link>;
+
+  const chip = (e: Ev) => (
+    <Link
+      key={e.id}
+      href={`/events/${e.id}`}
+      title={e.title}
+      className="mt-1 block truncate rounded-r border-l-4 bg-[var(--card-muted)] px-1.5 py-0.5 text-xs font-medium transition hover:brightness-95"
+      style={{ borderColor: e.event_categories.color }}
+    >
+      {e.title}
+    </Link>
+  );
+
+  const monthTitle = new Date(date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const agendaEvents = events.filter((e) => e.start_date && last(e) >= today());
+  const tentativeEvents = events.filter((e) => !e.start_date);
+
   return (
-    <div>
-      <h1 className="font-display text-3xl font-bold">{new Date(date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" })}</h1>
-      <nav className="my-3 flex flex-wrap gap-3 text-sm">
-        {view !== "agenda" && <>
-          <Link href={url({ date: shiftYear(-1) })}>← Previous year</Link>
-          <Link href={url({ date: step(-1) })}>← Previous</Link>
-          <Link href={url({ date: today() })}>Today</Link>
-          <Link href={url({ date: step(1) })}>Next →</Link>
-          <Link href={url({ date: shiftYear(1) })}>Next year →</Link>
-        </>}
-        {["month","week","day","agenda"].map((v) => <Link key={v} href={url({ view: v })} className={v === view ? "font-bold underline" : ""}>{v}</Link>)}
-        <a href="/events/ics">Export all (.ics)</a>
-      </nav>
-      <nav className="mb-3 flex flex-wrap gap-3 text-sm">
-        {[["","All"],["Examinations","Examinations"],["Competitions","Competitions"],["Workshops","Workshops"],["Academic Activities","Academic"],["projects","My projects"],["registered","Registered"]]
-          .map(([v, l]) => <Link key={l} href={url({ filter: v })} className={v === filter ? "font-bold underline" : ""}>{l}</Link>)}
-      </nav>
-      {view === "agenda"
-        ? <ul>{events.filter((e) => e.start_date && last(e) >= today()).map((e) => <li key={e.id} className="py-1"><span className="text-sm">{e.start_date}</span>{chip(e)}</li>)}</ul>
-        : <div className="overflow-x-auto"><div className={`grid gap-px ${view === "day" ? "" : "min-w-[640px] grid-cols-7"}`}>
-          {days.map((d) => <div key={d} className={`min-h-24 min-w-0 border border-current/10 p-1 ${view === "month" && !d.startsWith(month) ? "opacity-40" : ""}`}>
-            <span className={`text-sm ${d === today() ? "rounded bg-amber-400 px-1 text-black" : ""}`}>{new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" })}</span>
-            {events.filter((e) => e.start_date && e.start_date <= d && last(e) >= d).map(chip)}</div>)}
-        </div></div>}
-      {events.some((e) => !e.start_date) && <><h2 className="font-display mt-4 font-bold">Tentative</h2>
-        {events.filter((e) => !e.start_date).map((e) => <div key={e.id}><span className="text-sm">{e.date_label}</span>{chip(e)}</div>)}</>}
+    <div className="space-y-5">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{monthTitle}</h1>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">Browse published events across views and filters.</p>
+        </div>
+        <a href="/events/ics" className="hf-btn-secondary self-start sm:self-auto">
+          <Download size={15} />
+          Export all (.ics)
+        </a>
+      </header>
+
+      <div className="hf-card space-y-3 p-3.5 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {view !== "agenda" ? (
+            <div className="flex flex-wrap items-center gap-1.5">
+              <Link href={url({ date: shiftYear(-1) })} className="hf-btn-secondary px-2.5 py-1.5 text-xs" title="Previous year" aria-label="Previous year">
+                <ChevronsLeft size={15} />
+              </Link>
+              <Link href={url({ date: step(-1) })} className="hf-btn-secondary px-2.5 py-1.5 text-xs" title="Previous" aria-label="Previous">
+                <ChevronLeft size={15} />
+              </Link>
+              <Link href={url({ date: today() })} className="hf-btn-secondary px-3 py-1.5 text-xs font-semibold">
+                Today
+              </Link>
+              <Link href={url({ date: step(1) })} className="hf-btn-secondary px-2.5 py-1.5 text-xs" title="Next" aria-label="Next">
+                <ChevronRight size={15} />
+              </Link>
+              <Link href={url({ date: shiftYear(1) })} className="hf-btn-secondary px-2.5 py-1.5 text-xs" title="Next year" aria-label="Next year">
+                <ChevronsRight size={15} />
+              </Link>
+            </div>
+          ) : (
+            <span className="text-sm font-medium text-[var(--muted)]">Upcoming schedule</span>
+          )}
+
+          <div className="inline-flex rounded-xl border border-[var(--line)] bg-[var(--card-muted)] p-1">
+            {["month", "week", "day", "agenda"].map((v) => (
+              <Link
+                key={v}
+                href={url({ view: v })}
+                className={`rounded-lg px-3 py-1 text-xs font-semibold capitalize transition sm:text-sm ${
+                  v === view ? "bg-[var(--card)] text-[var(--fg)] shadow-xs" : "text-[var(--muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                {v}
+              </Link>
+            ))}
+          </div>
+        </div>
+
+        <nav aria-label="Calendar filters" className="flex flex-wrap gap-1.5 border-t border-[var(--line)] pt-3">
+          {[
+            ["", "All"],
+            ["Examinations", "Examinations"],
+            ["Competitions", "Competitions"],
+            ["Workshops", "Workshops"],
+            ["Academic Activities", "Academic"],
+            ["projects", "My projects"],
+            ["registered", "Registered"],
+          ].map(([v, l]) => (
+            <Link
+              key={l}
+              href={url({ filter: v })}
+              className={`rounded-full px-3 py-1 text-xs font-medium transition sm:text-sm ${
+                v === filter
+                  ? "bg-amber-400 font-semibold text-black"
+                  : "border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--fg)]"
+              }`}
+            >
+              {l}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      {view === "agenda" ? (
+        <div className="hf-card divide-y divide-[var(--line)] overflow-hidden">
+          {agendaEvents.length ? (
+            agendaEvents.map((e) => (
+              <Link
+                key={e.id}
+                href={`/events/${e.id}`}
+                className="flex flex-col gap-1 px-4 py-3 transition hover:bg-[var(--card-muted)]/60 sm:flex-row sm:items-center sm:justify-between"
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
+                  <span className="font-semibold">{e.title}</span>
+                </div>
+                <span className="text-xs text-[var(--muted)] sm:text-sm">{e.start_date}</span>
+              </Link>
+            ))
+          ) : (
+            <p className="p-6 text-center text-sm text-[var(--muted)]">No upcoming events match this filter.</p>
+          )}
+        </div>
+      ) : (
+        <div className="hf-card overflow-hidden">
+          <div className="overflow-x-auto">
+            <div className={`grid ${view === "day" ? "grid-cols-1" : "min-w-[680px] grid-cols-7"} divide-x divide-y divide-[var(--line)]`}>
+              {days.map((d) => {
+                const isToday = d === today();
+                const inMonth = view !== "month" || d.startsWith(month);
+                const dayEvents = events.filter((e) => e.start_date && e.start_date <= d && last(e) >= d);
+
+                return (
+                  <div
+                    key={d}
+                    className={`min-h-28 min-w-0 p-2 ${!inMonth ? "bg-[var(--card-muted)]/40 opacity-50" : ""} ${
+                      isToday ? "bg-amber-400/[0.06]" : ""
+                    }`}
+                  >
+                    <div className="mb-1 flex items-center justify-between">
+                      <span
+                        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold ${
+                          isToday ? "bg-amber-400 text-black" : "text-[var(--muted)]"
+                        }`}
+                      >
+                        {new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" })}
+                      </span>
+                    </div>
+                    <div className="space-y-1">{dayEvents.map(chip)}</div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {tentativeEvents.length > 0 && (
+        <section className="hf-card p-5">
+          <h2 className="font-display text-lg font-bold">Tentative dates</h2>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2">
+            {tentativeEvents.map((e) => (
+              <Link
+                key={e.id}
+                href={`/events/${e.id}`}
+                className="flex items-center justify-between rounded-xl border border-[var(--line)] p-3 transition hover:border-amber-400/60"
+              >
+                <div className="min-w-0">
+                  <p className="truncate font-medium">{e.title}</p>
+                  <p className="text-xs text-[var(--muted)]">{e.date_label}</p>
+                </div>
+                <span className="ml-2 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
