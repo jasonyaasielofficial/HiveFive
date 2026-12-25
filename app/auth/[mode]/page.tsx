@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { authenticate } from "@/app/actions";
+import { authenticate, signInWithGoogle } from "@/app/actions";
 
 const modes: Record<string, [string, string, string]> = {
   login: ["Welcome back", "Sign in to your HiveFive account", "Log in"],
@@ -38,6 +38,26 @@ export default async function Page({
             <p role="status" className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
               {msg}
             </p>
+          )}
+          {(mode === "login" || mode === "register") && (
+            <>
+              <form action={signInWithGoogle}>
+                <button type="submit" className="hf-btn-secondary w-full py-2.5 text-base">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="h-5 w-5">
+                    <path fill="#4285F4" d="M21.35 12.2c0-.64-.06-1.26-.16-1.84H12v3.48h5.24a4.48 4.48 0 0 1-1.94 2.94v2.44h3.14c1.84-1.7 2.91-4.2 2.91-7.02Z"/>
+                    <path fill="#34A853" d="M12 21.75c2.62 0 4.82-.87 6.44-2.53l-3.14-2.44c-.87.58-1.98.93-3.3.93-2.53 0-4.67-1.71-5.44-4.02H3.33v2.52A9.75 9.75 0 0 0 12 21.75Z"/>
+                    <path fill="#FBBC05" d="M6.56 13.69A5.86 5.86 0 0 1 6.25 12c0-.59.11-1.16.31-1.69V7.79H3.33A9.75 9.75 0 0 0 2.25 12c0 1.52.36 2.96 1.08 4.21l3.23-2.52Z"/>
+                    <path fill="#EA4335" d="M12 6.29c1.43 0 2.71.49 3.72 1.45l2.79-2.79A9.37 9.37 0 0 0 12 2.25a9.75 9.75 0 0 0-8.67 5.54l3.23 2.52C7.33 8 9.47 6.29 12 6.29Z"/>
+                  </svg>
+                  Continue with Google
+                </button>
+              </form>
+              <div className="my-4 flex items-center gap-3" aria-hidden="true">
+                <span className="h-px flex-1 bg-[var(--line)]" />
+                <span className="text-xs text-[var(--muted)]">or</span>
+                <span className="h-px flex-1 bg-[var(--line)]" />
+              </div>
+            </>
           )}
           <form action={authenticate.bind(null, mode)} className="space-y-4">
             {mode === "register" && (

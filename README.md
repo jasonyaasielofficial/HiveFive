@@ -36,6 +36,16 @@ update user\_roles set role = 'super\_admin'
 3. `npm install`, then `npm run dev`, and open http://localhost:3000.
 4. Open email links in the same browser you signed up or requested the reset in.
 
+## Google sign-in
+
+1. In Supabase, open Authentication > Providers and enable Google.
+2. Create an OAuth 2.0 Client ID in Google Cloud Console.
+3. Add the Supabase callback URL shown in the provider settings to the Google client's Authorized redirect URIs.
+4. Paste the Google Client ID and Client Secret into Supabase.
+5. In Supabase, Authentication > URL Configuration, keep the Site URL set to `http://localhost:3000` and add `http://localhost:3000/auth/confirm` to Redirect URLs.
+
+For a deployed app, replace the localhost URLs with the deployed `NEXT_PUBLIC_SITE_URL` and configure the corresponding Google redirect URI.
+
 ## Reminders (phase 4)
 
 1. Run `supabase/migrations/005\_notifications.sql`.

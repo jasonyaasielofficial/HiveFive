@@ -31,6 +31,23 @@ export async function authenticate(mode: string, form: FormData) {
   redirect("/dashboard");
 }
 
+export async function signInWithGoogle() {
+  const supabase = await db();
+  const redirectUrl = `${site}/auth/confirm`;
+  const { data, error } = await supabase.auth.signInWithOAuth({
+    provider: "google",
+    options: {
+      redirectTo: redirectUrl,
+      queryParams: {
+        prompt: "select_account",
+      },
+    },
+  });
+  if (error) redirect("/auth/login?msg=" + encodeURIComponent(error.message));
+  if (!data.url) redirect("/auth/login?msg=" + encodeURIComponent("Google sign-in is unavailable."));
+  redirect(data.url);
+}
+
 export async function logout() {
   await (await db()).auth.signOut();
   redirect("/auth/login");
