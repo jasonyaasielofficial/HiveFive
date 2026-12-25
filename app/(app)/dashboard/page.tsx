@@ -148,7 +148,7 @@ export default async function Dashboard() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-6 lg:col-span-2">
+        <div className="min-w-0 space-y-6 lg:col-span-2">
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold sm:text-xl">Deadlines in the next 7 days</h2>
@@ -178,7 +178,7 @@ export default async function Dashboard() {
           </section>
         </div>
 
-        <aside className="space-y-6">
+        <aside className="min-w-0 space-y-6">
           <section className="hf-card p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold">My projects</h2>

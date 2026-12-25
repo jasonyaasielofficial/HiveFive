@@ -36,10 +36,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           {list.map((p) => {
             const st = state(p.id);
             return (
-              <li key={p.id}>
+              <li key={p.id} className="min-w-0">
                 <Link
                   href={`/projects/${p.id}`}
-                  className="hf-card group flex h-full items-start justify-between gap-3 p-4 transition hover:border-amber-400/60"
+                  className="hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 transition hover:border-amber-400/60"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">

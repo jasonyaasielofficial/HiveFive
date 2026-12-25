@@ -79,10 +79,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       {list.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">
           {list.map((e) => (
-            <li key={e.id}>
+            <li key={e.id} className="min-w-0">
               <Link
                 href={`/events/${e.id}`}
-                className="hf-card group flex h-full items-start justify-between gap-3 p-4 transition hover:border-amber-400/60"
+                className="hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 transition hover:border-amber-400/60"
               >
                 <div className="min-w-0 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">

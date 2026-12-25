@@ -196,7 +196,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <Link
                 key={e.id}
                 href={`/events/${e.id}`}
-                className="flex items-center justify-between rounded-xl border border-[var(--line)] p-3 transition hover:border-amber-400/60"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--line)] p-3 transition hover:border-amber-400/60"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{e.title}</p>
