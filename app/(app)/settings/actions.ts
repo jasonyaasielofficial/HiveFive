@@ -18,7 +18,7 @@ export async function deleteAccount(_previous: DeleteAccountState, form: FormDat
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SECRET_KEY;
   if (!url || !serviceRoleKey) {
     return { error: "Account deletion is unavailable because server-side Supabase credentials are not configured." };
   }
