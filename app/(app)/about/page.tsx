@@ -1,4 +1,5 @@
-import { Info, Users } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, Bell, CalendarDays, FolderKanban, Users } from "lucide-react";
 
 const coreTeam = [
   "Jason Yaasiel",
@@ -8,35 +9,81 @@ const coreTeam = [
   "Leenus Flaming",
 ] as const;
 
+const features = [
+  {
+    icon: CalendarDays,
+    title: "Find your next event",
+    description: "Discover what’s happening and keep upcoming dates close.",
+  },
+  {
+    icon: FolderKanban,
+    title: "Move projects forward",
+    description: "Coordinate work and keep track of important deadlines.",
+  },
+  {
+    icon: Bell,
+    title: "Stay in the loop",
+    description: "Catch community announcements and timely reminders.",
+  },
+];
+
 export default function AboutPage() {
   return (
-    <div className="max-w-3xl space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">About HiveFive</h1>
-        <p className="mt-1 text-sm text-[var(--muted)]">
-          Learn more about the platform and the core team behind it.
-        </p>
+    <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
+      <header className="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-gradient-to-br from-amber-400/15 via-[var(--card)] to-[var(--card-muted)] p-6 shadow-sm sm:p-9">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -right-10 -top-12 h-48 w-48 rounded-full bg-amber-400/15 blur-3xl"
+        />
+        <div className="relative max-w-2xl">
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-[var(--soft-fg)]">
+            <span className="hex h-3 w-3 bg-amber-400" />
+            Everything happening. Everyone connected.
+          </span>
+          <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
+            Meet <span className="text-[var(--soft-fg)]">HiveFive</span>
+          </h1>
+          <p className="mt-3 max-w-xl text-sm leading-relaxed text-[var(--muted)] sm:text-base">
+            Your community, all in one place. Discover events, keep projects moving, and never miss an important update.
+          </p>
+          <Link href="/events" className="hf-btn-primary mt-6">
+            Explore events
+            <ArrowRight size={16} aria-hidden="true" />
+          </Link>
+        </div>
       </header>
 
-      <section className="hf-card space-y-3 p-5 sm:p-6">
-        <div className="flex items-center gap-2.5">
-          <span className="hex h-6 w-7 shrink-0 bg-amber-400" />
-          <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-            <Info size={18} className="text-amber-500" />
-            What is HiveFive?
+      <section aria-labelledby="platform-heading" className="space-y-4">
+        <div>
+          <h2 id="platform-heading" className="font-display text-xl font-bold tracking-tight">
+            A little less scattered, a lot more connected
           </h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">The tools your community needs to stay in sync.</p>
         </div>
-        <p className="text-sm leading-relaxed text-[var(--fg)]/90 sm:text-[15px]">
-          HiveFive is a centralized hub for discovering events, tracking upcoming deadlines, coordinating projects,
-          and staying up to date with community announcements and reminders.
-        </p>
+        <div className="grid gap-3 sm:grid-cols-3">
+          {features.map(({ icon: Icon, title, description }) => (
+            <article
+              key={title}
+              className="hf-card group p-5 transition duration-200 hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-lg hover:shadow-amber-500/5"
+            >
+              <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15 text-amber-600 transition duration-200 group-hover:scale-105 dark:text-amber-300">
+                <Icon size={20} aria-hidden="true" />
+              </span>
+              <h3 className="font-display font-bold">{title}</h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-[var(--muted)]">{description}</p>
+            </article>
+          ))}
+        </div>
       </section>
 
-      <section className="hf-card space-y-4 p-5 sm:p-6">
-        <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-          <Users size={18} className="text-amber-500" />
-          Core Team
-        </h2>
+      <section className="hf-card space-y-5 p-5 sm:p-6">
+        <div>
+          <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+            <Users size={18} className="text-amber-500" aria-hidden="true" />
+            Built by our community
+          </h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">Meet the core team behind HiveFive.</p>
+        </div>
         <ul className="grid gap-3 sm:grid-cols-2">
           {coreTeam.map((name) => {
             const initials = name
@@ -49,9 +96,9 @@ export default function AboutPage() {
             return (
               <li
                 key={name}
-                className="flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/50 p-3.5"
+                className="group flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/50 p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-amber-400/40 hover:bg-[var(--card-muted)]"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-xs font-bold text-amber-600 dark:text-amber-300">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-xs font-bold text-amber-600 transition duration-200 group-hover:scale-105 dark:text-amber-300">
                   {initials}
                 </div>
                 <div className="min-w-0">
@@ -64,8 +111,9 @@ export default function AboutPage() {
         </ul>
       </section>
 
-      <footer className="hf-card p-5 text-center text-sm text-[var(--muted)]">
-        <p className="font-medium text-[var(--fg)]">© {new Date().getFullYear()} HiveFive. All rights reserved.</p>
+      <footer className="flex flex-col items-center justify-between gap-2 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 px-5 py-4 text-center text-sm sm:flex-row sm:text-left">
+        <p className="font-medium text-[var(--fg)]">© {new Date().getFullYear()} HiveFive</p>
+        <p className="text-[var(--muted)]">Made for communities that thrive together.</p>
       </footer>
     </div>
   );
