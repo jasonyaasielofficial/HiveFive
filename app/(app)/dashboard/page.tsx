@@ -113,7 +113,9 @@ export default async function Dashboard() {
           : "";
 
   const mine = events.filter(status);
-  const deadlines = events.filter((e) => e.deadline_type).sort((a, b) => due(a) - due(b));
+  const deadlines = events
+    .filter((e) => e.deadline_type && (Boolean(status(e)) || e.event_categories.name === "Examinations"))
+    .sort((a, b) => due(a) - due(b));
 
   const stats = [
     { label: "Upcoming Events", value: events.length, sub: "Published schedule", icon: Calendar },
