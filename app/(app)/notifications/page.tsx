@@ -36,7 +36,7 @@ export default async function Page() {
         <ul className="space-y-2.5">
           {list.data.map((n) => {
             const matchedAnn =
-              n.kind === "announcement" ? anns.data?.find((a) => a.title === n.message) : undefined;
+              n.type === "announcement" ? anns.data?.find((a) => a.title === n.message) : undefined;
             const isRead = !!n.read_at;
 
             return (

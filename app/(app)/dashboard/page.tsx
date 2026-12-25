@@ -31,7 +31,7 @@ export default async function Dashboard() {
       .order("start_date"),
     supabase.from("project_members").select("project_id, projects(name)").eq("user_id", uid).eq("status", "active"),
     supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
-    supabase.from("notifications").select("id,kind,message,created_at,read_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("notifications").select("id,type,message,created_at,read_at").order("created_at", { ascending: false }).limit(5),
     supabase.from("announcements").select("id,title,body,created_at").order("created_at", { ascending: false }).limit(10),
   ]);
 
@@ -228,7 +228,7 @@ export default async function Dashboard() {
               <ul className="mt-3 divide-y divide-[var(--line)]">
                 {note.data.map((n) => {
                   const matchedAnn =
-                    n.kind === "announcement" ? ann.data?.find((a) => a.title === n.message) : undefined;
+                    n.type === "announcement" ? ann.data?.find((a) => a.title === n.message) : undefined;
                   const isRead = !!n.read_at;
                   return (
                     <li key={n.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
