@@ -8,18 +8,21 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const view = p.view ?? "month";
   const date = /^\d{4}-\d\d-\d\d$/.test(p.date ?? "") ? p.date! : today();
   const filter = p.filter ?? "";
+  const projectFilter = p.project ?? "";
 
   const [supabase, user] = await Promise.all([db(), getUser()]);
   const uid = user!.id;
-  const [all, mem, reg] = await Promise.all([
+  const [all, mem, reg, projectsList] = await Promise.all([
     allEvents(),
     supabase.from("project_members").select("project_id").eq("user_id", uid).eq("status", "active"),
     supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
+    supabase.from("projects").select("id,name").order("name"),
   ]);
 
   const events = all.filter(
     (e) =>
       e.status === "published" &&
+      (!projectFilter || e.project_id === projectFilter) &&
       (!filter ||
         (filter === "projects"
           ? mem.data?.some((m) => m.project_id === e.project_id)
@@ -32,8 +35,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const monday = (d: string) => addDays(d, -((new Date(d).getUTCDay() + 6) % 7));
   const start = view === "month" ? monday(`${month}-01`) : view === "week" ? monday(date) : date;
   const days = Array.from({ length: view === "month" ? 42 : view === "week" ? 7 : 1 }, (_, i) => addDays(start, i));
-  const url = (o: Record<string, string>) => `/calendar?${new URLSearchParams({ view, date, filter, ...o })}`;
-  const step = (n: number) => (view === "month" ? addDays(`${month}-15`, n * 30) : addDays(date, n * (view === "week" ? 7 : 1)));
+  const url = (o: Record<string, string>) =>
+    `/calendar?${new URLSearchParams({ view, date, filter, project: projectFilter, ...o })}`;
+  const step = (n: number) =>
+    view === "month" ? addDays(`${month}-15`, n * 30) : addDays(date, n * (view === "week" ? 7 : 1));
   const shiftYear = (n: number) => {
     const [year, m, d] = date.split("-").map(Number);
     const nextYear = year + n;
@@ -41,17 +46,25 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     return `${nextYear}-${String(m).padStart(2, "0")}-${String(Math.min(d, lastDay)).padStart(2, "0")}`;
   };
 
-  const chip = (e: Ev) => (
-    <Link
-      key={e.id}
-      href={`/events/${e.id}`}
-      title={e.title}
-      className="mt-1 block truncate rounded-r border-l-4 bg-[var(--card-muted)] px-1.5 py-0.5 text-xs font-medium transition hover:brightness-95"
-      style={{ borderColor: e.event_categories.color }}
-    >
-      {e.title}
-    </Link>
-  );
+  const chip = (e: Ev, dayStr?: string) => {
+    const isMulti = !!(e.end_date && e.end_date !== e.start_date);
+    const isStart = dayStr && e.start_date === dayStr;
+    const isEnd = dayStr && e.end_date === dayStr;
+    const prefix = isMulti && dayStr ? (isStart ? "▶ " : isEnd ? "◀ " : "↔ ") : "";
+
+    return (
+      <Link
+        key={e.id}
+        href={`/events/${e.id}`}
+        title={`${e.title}${isMulti ? ` (${e.start_date} → ${e.end_date})` : ""}`}
+        className="mt-1 block truncate rounded-r border-l-4 bg-[var(--card-muted)] px-1.5 py-0.5 text-[11px] font-medium transition hover:brightness-95"
+        style={{ borderColor: e.event_categories.color }}
+      >
+        {prefix}
+        {e.title}
+      </Link>
+    );
+  };
 
   const monthTitle = new Date(date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const agendaEvents = events.filter((e) => e.start_date && last(e) >= today());
@@ -62,7 +75,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{monthTitle}</h1>
-          <p className="mt-0.5 text-sm text-[var(--muted)]">Browse published events across views and filters.</p>
+          <p className="mt-0.5 text-sm text-[var(--muted)]">Browse published events across views, categories, and projects.</p>
         </div>
         <a href="/events/ics" className="hf-btn-secondary self-start sm:self-auto">
           <Download size={15} />
@@ -94,12 +107,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
             <span className="text-sm font-medium text-[var(--muted)]">Upcoming schedule</span>
           )}
 
-          <div className="inline-flex rounded-xl border border-[var(--line)] bg-[var(--card-muted)] p-1">
+          <div className="inline-flex rounded-lg border border-[var(--line)] bg-[var(--card-muted)] p-1">
             {["month", "week", "day", "agenda"].map((v) => (
               <Link
                 key={v}
                 href={url({ view: v })}
-                className={`rounded-lg px-3 py-1 text-xs font-semibold capitalize transition sm:text-sm ${
+                className={`rounded-md px-3 py-1 text-xs font-semibold capitalize transition ${
                   v === view ? "bg-[var(--card)] text-[var(--fg)] shadow-xs" : "text-[var(--muted)] hover:text-[var(--fg)]"
                 }`}
               >
@@ -109,29 +122,55 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           </div>
         </div>
 
-        <nav aria-label="Calendar filters" className="flex flex-wrap gap-1.5 border-t border-[var(--line)] pt-3">
-          {[
-            ["", "All"],
-            ["Examinations", "Examinations"],
-            ["Competitions", "Competitions"],
-            ["Workshops", "Workshops"],
-            ["Academic Activities", "Academic"],
-            ["projects", "My projects"],
-            ["registered", "Registered"],
-          ].map(([v, l]) => (
-            <Link
-              key={l}
-              href={url({ filter: v })}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition sm:text-sm ${
-                v === filter
-                  ? "bg-amber-400 font-semibold text-black"
-                  : "border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--fg)]"
-              }`}
-            >
-              {l}
-            </Link>
-          ))}
-        </nav>
+        <div className="flex flex-col gap-3 border-t border-[var(--line)] pt-3 sm:flex-row sm:items-center sm:justify-between">
+          <nav aria-label="Calendar category filters" className="flex flex-wrap gap-1.5">
+            {[
+              ["", "All"],
+              ["Examinations", "Examinations"],
+              ["Competitions", "Competitions"],
+              ["Workshops", "Workshops"],
+              ["Academic Activities", "Academic"],
+              ["projects", "My projects"],
+              ["registered", "Registered"],
+            ].map(([v, l]) => (
+              <Link
+                key={l}
+                href={url({ filter: v })}
+                className={`rounded-full px-3 py-1 text-xs font-medium transition ${
+                  v === filter
+                    ? "bg-[#ffb000] font-semibold text-[#101116]"
+                    : "border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--fg)]"
+                }`}
+              >
+                {l}
+              </Link>
+            ))}
+          </nav>
+
+          {!!projectsList.data?.length && (
+            <form method="get" action="/calendar" className="flex items-center gap-2">
+              <input type="hidden" name="view" value={view} />
+              <input type="hidden" name="date" value={date} />
+              <input type="hidden" name="filter" value={filter} />
+              <select
+                name="project"
+                defaultValue={projectFilter}
+                aria-label="Filter by project"
+                className="hf-input w-auto py-1 text-xs"
+              >
+                <option value="">All projects</option>
+                {projectsList.data.map((pr) => (
+                  <option key={pr.id} value={pr.id}>
+                    {pr.name}
+                  </option>
+                ))}
+              </select>
+              <button type="submit" className="hf-btn-secondary py-1 text-xs">
+                Filter
+              </button>
+            </form>
+          )}
+        </div>
       </div>
 
       {view === "agenda" ? (
@@ -143,11 +182,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 href={`/events/${e.id}`}
                 className="flex flex-col gap-1 px-4 py-3 transition hover:bg-[var(--card-muted)]/60 sm:flex-row sm:items-center sm:justify-between"
               >
-                <div className="flex items-center gap-2.5">
+                <div className="flex min-w-0 items-center gap-2.5">
                   <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
-                  <span className="font-semibold">{e.title}</span>
+                  <span className="truncate font-semibold">{e.title}</span>
+                  {e.projects?.name && (
+                    <span className="shrink-0 rounded-full bg-[var(--card-muted)] px-2 py-0.5 text-[11px] text-[var(--muted)]">
+                      {e.projects.name}
+                    </span>
+                  )}
                 </div>
-                <span className="text-xs text-[var(--muted)] sm:text-sm">{e.start_date}</span>
+                <span className="shrink-0 text-xs text-[var(--muted)] sm:text-sm">
+                  {e.start_date}
+                  {e.end_date && e.end_date !== e.start_date ? ` → ${e.end_date}` : ""}
+                </span>
               </Link>
             ))
           ) : (
@@ -167,19 +214,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <div
                     key={d}
                     className={`min-h-28 min-w-0 p-2 ${!inMonth ? "bg-[var(--card-muted)]/40 opacity-50" : ""} ${
-                      isToday ? "bg-amber-400/[0.06]" : ""
+                      isToday ? "bg-[#ffb000]/[0.06]" : ""
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between">
                       <span
                         className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold ${
-                          isToday ? "bg-amber-400 text-black" : "text-[var(--muted)]"
+                          isToday ? "bg-[#ffb000] text-[#101116]" : "text-[var(--muted)]"
                         }`}
                       >
                         {new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" })}
                       </span>
                     </div>
-                    <div className="space-y-1">{dayEvents.map(chip)}</div>
+                    <div className="space-y-1">{dayEvents.map((e) => chip(e, d))}</div>
                   </div>
                 );
               })}
@@ -196,7 +243,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <Link
                 key={e.id}
                 href={`/events/${e.id}`}
-                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--line)] p-3 transition hover:border-amber-400/60"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--line)] p-3 transition hover:border-[#ffb000]/60"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{e.title}</p>

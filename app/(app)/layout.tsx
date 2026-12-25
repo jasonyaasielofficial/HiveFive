@@ -1,7 +1,9 @@
 import Link from "next/link";
+import { Suspense } from "react";
 import { logout } from "@/app/actions";
 import { db, getUser } from "@/lib/supabase";
 import Nav from "./nav";
+import Toast from "./toast";
 
 export default async function Shell({ children }: { children: React.ReactNode }) {
   const [supabase, user] = await Promise.all([db(), getUser()]);
@@ -25,7 +27,7 @@ export default async function Shell({ children }: { children: React.ReactNode })
         avatarUrl={me?.avatar_url ?? null}
         logoutAction={logout}
       />
-      <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6 md:px-8 md:py-8 lg:px-10">
+      <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6 md:px-8 md:py-7 lg:px-10">
         <div className="flex-1">
           {me?.status === "active" ? (
             children
@@ -39,12 +41,17 @@ export default async function Shell({ children }: { children: React.ReactNode })
           )}
         </div>
         <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-4 text-xs text-[var(--muted)]">
-          <span>© {new Date().getFullYear()} HiveFive. All rights reserved.</span>
+          <span>
+            © {new Date().getFullYear()} HiveFive · Everything happening. Everyone connected.
+          </span>
           <Link href="/about" className="font-medium hover:text-[var(--fg)] hover:underline">
             About &amp; Core Team
           </Link>
         </footer>
       </main>
+      <Suspense fallback={null}>
+        <Toast />
+      </Suspense>
     </div>
   );
 }

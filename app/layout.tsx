@@ -4,8 +4,8 @@ import "./globals.css";
 const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--display" });
 
 export const metadata = {
-  title: "HiveFive",
-  description: "Events, projects, deadlines, and community hub",
+  title: "HiveFive — Everything happening. Everyone connected.",
+  description: "University Event & Deadline Management Platform",
 };
 
 export default function Root({ children }: { children: React.ReactNode }) {

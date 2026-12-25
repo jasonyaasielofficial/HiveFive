@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Check, Megaphone, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Megaphone, Trash2, User } from "lucide-react";
 
 export type HomeAnnouncement = {
   id: string;
   title: string;
   body: string;
   created_at: string;
+  author_name: string;
 };
 
 type StoredState = {
@@ -28,6 +29,7 @@ export default function HomeAnnouncements({
   const storageKey = `hivefive:announcements:${uid}`;
   const [state, setState] = useState<StoredState>(emptyState);
   const [hydrated, setHydrated] = useState(false);
+  const [confirmTarget, setConfirmTarget] = useState<HomeAnnouncement | null>(null);
 
   useEffect(() => {
     try {
@@ -55,30 +57,27 @@ export default function HomeAnnouncements({
     updateState({ ...state, read: [...state.read, id] });
   };
 
-  const deleteItem = (id: string) => {
-    if (state.deleted.includes(id)) return;
-    updateState({ ...state, deleted: [...state.deleted, id] });
+  const confirmDelete = () => {
+    if (!confirmTarget) return;
+    if (!state.deleted.includes(confirmTarget.id)) {
+      updateState({ ...state, deleted: [...state.deleted, confirmTarget.id] });
+    }
+    setConfirmTarget(null);
   };
 
   if (!announcements.length) return null;
 
-  const visible = hydrated
-    ? announcements.filter((a) => !state.deleted.includes(a.id))
-    : announcements;
-
+  const visible = hydrated ? announcements.filter((a) => !state.deleted.includes(a.id)) : announcements;
   if (!visible.length) return null;
 
   return (
-    <section aria-label="Announcements" className="space-y-3">
+    <section aria-label="Important Announcements" className="space-y-3">
       <div className="flex items-center justify-between">
-        <h2 className="font-display flex items-center gap-2 text-lg font-bold sm:text-xl">
-          <Megaphone size={18} className="text-amber-500" />
+        <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+          <Megaphone size={17} className="text-[#ffb000]" />
           Announcements
         </h2>
-        <Link
-          href="/announcements"
-          className="text-xs font-medium text-amber-600 hover:underline dark:text-amber-400"
-        >
+        <Link href="/announcements" className="text-xs font-medium text-[#ffb000] hover:underline">
           View all
         </Link>
       </div>
@@ -86,32 +85,45 @@ export default function HomeAnnouncements({
       <ul className="space-y-2.5">
         {visible.map((a) => {
           const isRead = hydrated && state.read.includes(a.id);
+          const isImportant = /important|urgent|deadline|mandatory|exam/i.test(`${a.title} ${a.body}`);
           return (
             <li
               key={a.id}
-              className={`hf-card p-4 transition ${
+              className={`hf-card p-4 ${
                 isRead
                   ? "opacity-80"
-                  : "border-amber-400/50 bg-amber-400/[0.04]"
+                  : isImportant
+                    ? "border-[#ffb000]/60 bg-[#ffb000]/[0.05]"
+                    : "border-[var(--line)]"
               }`}
             >
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1 space-y-1">
+                <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold">{a.title}</h3>
+                    {isImportant && (
+                      <span className="rounded-full bg-[#ffb000]/20 px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                        Important
+                      </span>
+                    )}
                     <span
                       className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
                         isRead
                           ? "bg-[var(--card-muted)] text-[var(--muted)]"
-                          : "bg-[var(--soft)] text-[var(--soft-fg)]"
+                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
                       }`}
                     >
-                      {isRead ? "Read" : "New"}
+                      {isRead ? "Read" : "Unread"}
                     </span>
-                    <span className="text-xs text-[var(--muted)]">{a.created_at.slice(0, 10)}</span>
                   </div>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">
-                    {a.body}
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">{a.body}</p>
+                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">
+                    <span className="inline-flex items-center gap-1">
+                      <User size={12} />
+                      {a.author_name}
+                    </span>
+                    <span>•</span>
+                    <span>{a.created_at.slice(0, 10)}</span>
                   </p>
                 </div>
 
@@ -120,20 +132,18 @@ export default function HomeAnnouncements({
                     type="button"
                     onClick={() => markRead(a.id)}
                     disabled={isRead}
-                    className={`hf-btn-secondary py-1.5 text-xs ${
-                      isRead ? "cursor-default opacity-60" : ""
-                    }`}
+                    className={`hf-btn-secondary py-1.5 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
                   >
-                    <Check size={14} className={isRead ? "text-emerald-500" : ""} />
+                    <Check size={13} className={isRead ? "text-emerald-500" : ""} />
                     {isRead ? "Read" : "Mark read"}
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteItem(a.id)}
+                    onClick={() => setConfirmTarget(a)}
                     className="hf-btn-danger py-1.5 text-xs"
                     aria-label={`Delete announcement ${a.title}`}
                   >
-                    <Trash2 size={14} />
+                    <Trash2 size={13} />
                     Delete
                   </button>
                 </div>
@@ -142,6 +152,40 @@ export default function HomeAnnouncements({
           );
         })}
       </ul>
+
+      {confirmTarget && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-delete-ann-title"
+        >
+          <div className="hf-card w-full max-w-sm space-y-4 p-5 shadow-xl">
+            <div className="flex items-start gap-3">
+              <div className="rounded-lg bg-red-500/15 p-2 text-red-500">
+                <AlertTriangle size={18} />
+              </div>
+              <div>
+                <h3 id="confirm-delete-ann-title" className="font-display text-base font-bold">
+                  Remove announcement?
+                </h3>
+                <p className="mt-1 text-sm text-[var(--muted)]">
+                  “{confirmTarget.title}” will be removed from your home screen. You can still view all announcements in
+                  the Announcements page.
+                </p>
+              </div>
+            </div>
+            <div className="flex justify-end gap-2">
+              <button type="button" onClick={() => setConfirmTarget(null)} className="hf-btn-secondary">
+                Cancel
+              </button>
+              <button type="button" onClick={confirmDelete} className="hf-btn-danger">
+                Delete
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
   );
 }

@@ -24,20 +24,44 @@ import {
   X,
 } from "lucide-react";
 
-const items = [
-  ["dashboard", "Dashboard", LayoutDashboard],
-  ["calendar", "Calendar", CalendarDays],
-  ["events", "All events", List],
-  ["projects", "Projects", FolderKanban],
-  ["registrations", "Registrations", Ticket],
-  ["tasks", "My tasks", CheckSquare],
-  ["bookmarks", "Bookmarks", Bookmark],
-  ["notifications", "Notifications", Bell],
-  ["announcements", "Announcements", Megaphone],
-  ["profile", "Profile", User],
-  ["settings", "Settings", Settings],
-  ["about", "About", Info],
-  ["admin", "Administration", Shield],
+const groups = [
+  {
+    label: "OVERVIEW",
+    items: [
+      ["dashboard", "Dashboard", LayoutDashboard],
+      ["calendar", "Calendar", CalendarDays],
+      ["events", "All Events", List],
+    ],
+  },
+  {
+    label: "MANAGEMENT",
+    items: [
+      ["projects", "Projects", FolderKanban],
+      ["registrations", "Registrations", Ticket],
+      ["tasks", "My Tasks", CheckSquare],
+      ["bookmarks", "Bookmarks", Bookmark],
+    ],
+  },
+  {
+    label: "COMMUNICATION",
+    items: [
+      ["notifications", "Notifications", Bell],
+      ["announcements", "Announcements", Megaphone],
+    ],
+  },
+  {
+    label: "ACCOUNT",
+    items: [
+      ["profile", "Profile", User],
+      ["settings", "Settings", Settings],
+      ["about", "About", Info],
+    ],
+  },
+  {
+    label: "ADMINISTRATION",
+    adminOnly: true,
+    items: [["admin", "Administration", Shield]],
+  },
 ] as const;
 
 type NavProps = {
@@ -78,19 +102,25 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
     } catch {}
   };
 
-  const initials = userName
-    .split(" ")
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p[0]?.toUpperCase())
-    .join("") || "HF";
+  const initials =
+    userName
+      .split(" ")
+      .filter(Boolean)
+      .slice(0, 2)
+      .map((p) => p[0]?.toUpperCase())
+      .join("") || "HF";
 
   const navContent = (
     <div className="flex h-full flex-col">
-      <div className="flex items-center justify-between px-3 py-4">
-        <Link href="/" aria-label="HiveFive home" className="font-display flex items-center gap-2.5 text-xl font-bold tracking-tight hover:opacity-85">
-          <span className="hex h-6 w-7 shrink-0 bg-amber-400" />
-          <span>HiveFive</span>
+      <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3.5">
+        <Link href="/" aria-label="HiveFive home" className="group flex items-center gap-2.5">
+          <span className="hex h-6 w-7 shrink-0 bg-[#ffb000] transition group-hover:scale-105" />
+          <div>
+            <span className="font-display block text-lg font-bold leading-none tracking-tight">HiveFive</span>
+            <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-[var(--muted)]">
+              Event &amp; Deadline Hub
+            </span>
+          </div>
         </Link>
         <button
           type="button"
@@ -98,62 +128,75 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
           aria-label="Close menu"
           className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--card-muted)] md:hidden"
         >
-          <X size={20} />
+          <X size={18} />
         </button>
       </div>
 
-      <nav aria-label="Main navigation" className="flex-1 space-y-0.5 overflow-y-auto px-2.5 pb-4">
-        {items
-          .filter(([k]) => k !== "admin" || admin)
-          .map(([k, label, Icon]) => {
-            const active = path.startsWith(`/${k}`);
-            return (
-              <Link
-                key={k}
-                href={`/${k}`}
-                onClick={() => setOpen(false)}
-                className={`hf-nav-item ${active ? "active" : ""}`}
-              >
-                <Icon size={18} className="shrink-0" />
-                <span className="truncate">{label}</span>
-                {k === "notifications" && unread > 0 && (
-                  <span className="ml-auto rounded-full bg-red-600 px-2 py-0.5 text-[11px] font-bold leading-none text-white">
-                    {unread > 99 ? "99+" : unread}
-                  </span>
-                )}
-              </Link>
-            );
-          })}
-
-        <div className="my-2 border-t border-[var(--line)] pt-2">
-          <button type="button" onClick={toggleTheme} className="hf-nav-item">
-            {isDark ? <Sun size={18} className="shrink-0" /> : <Moon size={18} className="shrink-0" />}
-            <span>{isDark ? "Light mode" : "Dark mode"}</span>
-          </button>
-        </div>
+      <nav aria-label="Main navigation" className="flex-1 space-y-4 overflow-y-auto px-3 py-4">
+        {groups
+          .filter((g) => !("adminOnly" in g && g.adminOnly) || admin)
+          .map((group) => (
+            <div key={group.label} className="space-y-1">
+              <p className="px-2.5 text-[10.5px] font-semibold tracking-wider text-[var(--muted)]/80">
+                {group.label}
+              </p>
+              <div className="space-y-0.5">
+                {group.items.map(([k, label, Icon]) => {
+                  const active = path.startsWith(`/${k}`);
+                  return (
+                    <Link
+                      key={k}
+                      href={`/${k}`}
+                      onClick={() => setOpen(false)}
+                      className={`hf-nav-item relative ${active ? "active" : ""}`}
+                    >
+                      {active && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#ffb000]"
+                        />
+                      )}
+                      <Icon size={16} className="shrink-0" />
+                      <span className="truncate">{label}</span>
+                      {k === "notifications" && unread > 0 && (
+                        <span className="ml-auto rounded-full bg-red-600 px-1.5 py-0.5 text-[10.5px] font-bold leading-none text-white">
+                          {unread > 99 ? "99+" : unread}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
       </nav>
 
-      <div className="mt-auto border-t border-[var(--line)] p-3">
-        <div className="flex items-center gap-2.5 rounded-xl bg-[var(--card-muted)] p-2.5">
+      <div className="mt-auto space-y-2 border-t border-[var(--line)] p-3">
+        <button type="button" onClick={toggleTheme} className="hf-nav-item">
+          {isDark ? <Sun size={16} className="shrink-0 text-[#ffb000]" /> : <Moon size={16} className="shrink-0" />}
+          <span>{isDark ? "Light theme" : "Dark theme"}</span>
+        </button>
+
+        <div className="flex items-center gap-2.5 rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/60 p-2">
           {avatarUrl ? (
-            <img src={avatarUrl} alt="" className="h-9 w-9 shrink-0 rounded-full object-cover" />
+            <img src={avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
           ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-xs font-bold text-amber-600 dark:text-amber-300">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ffb000]/20 text-xs font-bold text-[#ffb000]">
               {initials}
             </div>
           )}
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold leading-tight">{userName}</p>
-            <p className="truncate text-xs capitalize text-[var(--muted)]">{userRole}</p>
+            <p className="truncate text-xs font-semibold leading-tight">{userName}</p>
+            <p className="truncate text-[11px] capitalize text-[var(--muted)]">{userRole}</p>
           </div>
           <form action={logoutAction}>
             <button
               type="submit"
               title="Log out"
               aria-label="Log out"
-              className="rounded-lg p-1.5 text-[var(--muted)] transition hover:bg-[var(--card)] hover:text-red-500"
+              className="rounded-md p-1.5 text-[var(--muted)] transition hover:bg-[var(--card)] hover:text-red-500"
             >
-              <LogOut size={16} />
+              <LogOut size={15} />
             </button>
           </form>
         </div>
@@ -166,7 +209,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
       {/* Mobile sticky top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line)] bg-[var(--card)]/95 px-4 backdrop-blur-md md:hidden">
         <Link href="/" aria-label="HiveFive home" className="font-display flex items-center gap-2 text-lg font-bold">
-          <span className="hex h-5 w-6 bg-amber-400" />
+          <span className="hex h-5 w-6 bg-[#ffb000]" />
           <span>HiveFive</span>
         </Link>
         <div className="flex items-center gap-1">
@@ -175,10 +218,8 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
             aria-label="Notifications"
             className="relative rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card-muted)] hover:text-[var(--fg)]"
           >
-            <Bell size={20} />
-            {unread > 0 && (
-              <span className="absolute right-1.5 top-1.5 flex h-2 w-2 rounded-full bg-red-600" />
-            )}
+            <Bell size={19} />
+            {unread > 0 && <span className="absolute right-1.5 top-1.5 flex h-2 w-2 rounded-full bg-red-600" />}
           </Link>
           <button
             type="button"
@@ -186,7 +227,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
             aria-label="Toggle theme"
             className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card-muted)] hover:text-[var(--fg)]"
           >
-            {isDark ? <Sun size={20} /> : <Moon size={20} />}
+            {isDark ? <Sun size={19} /> : <Moon size={19} />}
           </button>
           <button
             type="button"
@@ -195,7 +236,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
             aria-label="Open menu"
             className="rounded-lg p-2 text-[var(--fg)] hover:bg-[var(--card-muted)]"
           >
-            <Menu size={22} />
+            <Menu size={21} />
           </button>
         </div>
       </header>
@@ -203,14 +244,14 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
       {/* Mobile slide-over drawer */}
       {open && (
         <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setOpen(false)} />
+          <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={() => setOpen(false)} />
           <aside className="fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-[var(--line)] bg-[var(--card)] shadow-2xl">
             {navContent}
           </aside>
         </div>
       )}
 
-      {/* Desktop sticky sidebar */}
+      {/* Desktop fixed/sticky sidebar */}
       <aside className="hidden md:sticky md:top-0 md:flex md:h-screen md:w-64 md:shrink-0 md:flex-col md:border-r md:border-[var(--line)] md:bg-[var(--card)]">
         {navContent}
       </aside>
