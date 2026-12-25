@@ -9,6 +9,7 @@ import {
   CalendarDays,
   CheckSquare,
   FolderKanban,
+  Info,
   LayoutDashboard,
   List,
   LogOut,
@@ -35,6 +36,7 @@ const items = [
   ["announcements", "Announcements", Megaphone],
   ["profile", "Profile", User],
   ["settings", "Settings", Settings],
+  ["about", "About", Info],
   ["admin", "Administration", Shield],
 ] as const;
 

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { logout } from "@/app/actions";
 import { db, getUser } from "@/lib/supabase";
 import Nav from "./nav";
@@ -24,17 +25,25 @@ export default async function Shell({ children }: { children: React.ReactNode })
         avatarUrl={me?.avatar_url ?? null}
         logoutAction={logout}
       />
-      <main className="mx-auto w-full min-w-0 max-w-6xl flex-1 px-4 py-5 sm:px-6 md:px-8 md:py-8 lg:px-10">
-        {me?.status === "active" ? (
-          children
-        ) : (
-          <div className="hf-card max-w-lg p-6">
-            <h1 className="font-display text-xl font-bold">Account unavailable</h1>
-            <p className="mt-2 text-sm text-[var(--muted)]">
-              Your account is suspended or its profile couldn’t be loaded. Contact an administrator.
-            </p>
-          </div>
-        )}
+      <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6 md:px-8 md:py-8 lg:px-10">
+        <div className="flex-1">
+          {me?.status === "active" ? (
+            children
+          ) : (
+            <div className="hf-card max-w-lg p-6">
+              <h1 className="font-display text-xl font-bold">Account unavailable</h1>
+              <p className="mt-2 text-sm text-[var(--muted)]">
+                Your account is suspended or its profile couldn’t be loaded. Contact an administrator.
+              </p>
+            </div>
+          )}
+        </div>
+        <footer className="mt-10 flex flex-wrap items-center justify-between gap-2 border-t border-[var(--line)] pt-4 text-xs text-[var(--muted)]">
+          <span>© {new Date().getFullYear()} HiveFive. All rights reserved.</span>
+          <Link href="/about" className="font-medium hover:text-[var(--fg)] hover:underline">
+            About &amp; Core Team
+          </Link>
+        </footer>
       </main>
     </div>
   );
