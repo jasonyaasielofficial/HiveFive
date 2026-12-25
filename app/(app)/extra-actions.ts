@@ -17,6 +17,10 @@ export async function announce(f: FormData) {
   const { s, uid } = await ctx();
   done("/announcements", (await s.from("announcements").insert({ title: text(f, "title"), body: text(f, "body"), author_id: uid })).error);
 }
+export async function deleteAnnouncement(id: string) {
+  const { s } = await ctx();
+  done("/announcements", (await s.from("announcements").delete().eq("id", id)).error);
+}
 export async function task(id: string | null, act: "add" | "done" | "delete", f: FormData) {
   const { s } = await ctx();
   const t = s.from("personal_tasks");

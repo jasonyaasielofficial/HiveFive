@@ -1,6 +1,6 @@
-import { Megaphone, Send } from "lucide-react";
+import { Megaphone, Send, Trash2 } from "lucide-react";
 import { db } from "@/lib/supabase";
-import { announce } from "../extra-actions";
+import { announce, deleteAnnouncement } from "../extra-actions";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const s = await db();
@@ -44,9 +44,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                   <Megaphone size={17} className="shrink-0 text-amber-500" />
                   {a.title}
                 </h2>
-                <span className="shrink-0 rounded-full bg-[var(--card-muted)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]">
-                  {a.created_at.slice(0, 10)}
-                </span>
+                <div className="flex shrink-0 items-center gap-2">
+                  <span className="rounded-full bg-[var(--card-muted)] px-2.5 py-0.5 text-xs font-medium text-[var(--muted)]">
+                    {a.created_at.slice(0, 10)}
+                  </span>
+                  {admin.data && (
+                    <form action={deleteAnnouncement.bind(null, a.id)}>
+                      <button className="hf-btn-danger py-1 text-xs" aria-label={`Delete ${a.title}`}>
+                        <Trash2 size={13} />
+                        Delete
+                      </button>
+                    </form>
+                  )}
+                </div>
               </div>
               <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">{a.body}</p>
             </article>

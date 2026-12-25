@@ -1,6 +1,8 @@
 import Link from "next/link";
-import { ArrowRight, Bell, Calendar, CalendarClock, Clock, FolderKanban, Plus, Sparkles } from "lucide-react";
+import { ArrowRight, Bell, Calendar, CalendarClock, Check, Clock, FolderKanban, Plus, Sparkles, Trash2 } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
+import { deleteNotification, markNotificationRead } from "../notifications/actions";
+import HomeAnnouncements from "./home-announcements";
 
 type Ev = {
   id: string;
@@ -19,7 +21,7 @@ export default async function Dashboard() {
   const [supabase, user] = await Promise.all([db(), getUser()]);
   const uid = user!.id;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
-  const [ev, mem, reg, note] = await Promise.all([
+  const [ev, mem, reg, note, ann] = await Promise.all([
     supabase
       .from("events")
       .select("*, event_categories(name,color)")
@@ -29,10 +31,11 @@ export default async function Dashboard() {
       .order("start_date"),
     supabase.from("project_members").select("project_id, projects(name)").eq("user_id", uid).eq("status", "active"),
     supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
-    supabase.from("notifications").select("id,message,created_at,read_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("notifications").select("id,kind,message,created_at,read_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("announcements").select("id,title,body,created_at").order("created_at", { ascending: false }).limit(10),
   ]);
 
-  if (ev.error || mem.error || reg.error || note.error) {
+  if (ev.error || mem.error || reg.error || note.error || ann.error) {
     return (
       <div className="hf-card p-6" role="alert">
         <p className="font-semibold text-red-600 dark:text-red-400">Couldn’t load your dashboard. Refresh to try again.</p>
@@ -147,6 +150,8 @@ export default async function Dashboard() {
         ))}
       </section>
 
+      <HomeAnnouncements announcements={ann.data ?? []} uid={uid} />
+
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="min-w-0 space-y-6 lg:col-span-2">
           <section className="space-y-3">
@@ -221,11 +226,45 @@ export default async function Dashboard() {
             </div>
             {note.data.length ? (
               <ul className="mt-3 divide-y divide-[var(--line)]">
-                {note.data.map((n) => (
-                  <li key={n.id} className={`py-2.5 text-sm first:pt-0 last:pb-0 ${n.read_at ? "text-[var(--muted)]" : "font-medium"}`}>
-                    {n.message}
-                  </li>
-                ))}
+                {note.data.map((n) => {
+                  const matchedAnn =
+                    n.kind === "announcement" ? ann.data?.find((a) => a.title === n.message) : undefined;
+                  const isRead = !!n.read_at;
+                  return (
+                    <li key={n.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
+                      <div className="space-y-0.5">
+                        <p className={`text-sm ${isRead ? "text-[var(--muted)]" : "font-semibold"}`}>{n.message}</p>
+                        {matchedAnn?.body && (
+                          <p className="line-clamp-3 whitespace-pre-wrap text-xs text-[var(--muted)]">
+                            {matchedAnn.body}
+                          </p>
+                        )}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <form action={markNotificationRead.bind(null, n.id)}>
+                          <button
+                            type="submit"
+                            disabled={isRead}
+                            className={`hf-btn-secondary py-1 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
+                          >
+                            <Check size={13} className={isRead ? "text-emerald-500" : ""} />
+                            {isRead ? "Read" : "Mark read"}
+                          </button>
+                        </form>
+                        <form action={deleteNotification.bind(null, n.id)}>
+                          <button
+                            type="submit"
+                            className="hf-btn-danger py-1 text-xs"
+                            aria-label={`Delete notification ${n.message}`}
+                          >
+                            <Trash2 size={13} />
+                            Delete
+                          </button>
+                        </form>
+                      </div>
+                    </li>
+                  );
+                })}
               </ul>
             ) : (
               <p className="mt-3 text-sm text-[var(--muted)]">No notifications yet.</p>

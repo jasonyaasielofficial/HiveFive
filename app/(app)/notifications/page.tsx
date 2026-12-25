@@ -1,10 +1,10 @@
-import { Bell, CheckCheck } from "lucide-react";
+import { Bell, Check, CheckCheck, Trash2 } from "lucide-react";
 import { db } from "@/lib/supabase";
-import { markRead } from "./actions";
+import { deleteNotification, markNotificationRead, markRead } from "./actions";
 
 export default async function Page() {
   const supabase = await db();
-  const [list, admin, logs] = await Promise.all([
+  const [list, admin, logs, anns] = await Promise.all([
     supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(100),
     supabase.rpc("is_admin"),
     supabase
@@ -12,6 +12,7 @@ export default async function Page() {
       .select("id,delivery_status,notification_type,scheduled_date,error_message,events(title)")
       .order("scheduled_date", { ascending: false })
       .limit(50),
+    supabase.from("announcements").select("title,body").order("created_at", { ascending: false }).limit(25),
   ]);
 
   return (
@@ -32,31 +33,66 @@ export default async function Page() {
       </header>
 
       {list.data?.length ? (
-        <ul className="space-y-2">
-          {list.data.map((n) => (
-            <li
-              key={n.id}
-              className={`hf-card p-4 transition ${
-                n.read_at ? "opacity-75" : "border-amber-400/50 bg-amber-400/[0.04]"
-              }`}
-            >
-              <form action={markRead.bind(null, n.id, n.link)} className="flex items-start gap-3">
-                <Bell
-                  size={16}
-                  className={`mt-1 shrink-0 ${n.read_at ? "text-[var(--muted)]" : "text-amber-500"}`}
-                />
-                <div className="min-w-0 flex-1">
-                  <button className={`text-left text-sm sm:text-[15px] ${n.read_at ? "" : "font-semibold"}`}>
-                    {n.message}
-                  </button>
-                  <p className="mt-1 text-xs text-[var(--muted)]">
-                    {new Date(n.created_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}
-                  </p>
+        <ul className="space-y-2.5">
+          {list.data.map((n) => {
+            const matchedAnn =
+              n.kind === "announcement" ? anns.data?.find((a) => a.title === n.message) : undefined;
+            const isRead = !!n.read_at;
+
+            return (
+              <li
+                key={n.id}
+                className={`hf-card p-4 transition ${
+                  isRead ? "opacity-80" : "border-amber-400/50 bg-amber-400/[0.04]"
+                }`}
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex min-w-0 flex-1 items-start gap-3">
+                    <Bell
+                      size={16}
+                      className={`mt-1 shrink-0 ${isRead ? "text-[var(--muted)]" : "text-amber-500"}`}
+                    />
+                    <div className="min-w-0 flex-1 space-y-1">
+                      <form action={markRead.bind(null, n.id, n.link)}>
+                        <button className={`text-left text-sm sm:text-[15px] ${isRead ? "" : "font-semibold"}`}>
+                          {n.message}
+                        </button>
+                      </form>
+                      {matchedAnn?.body && (
+                        <p className="whitespace-pre-wrap text-sm text-[var(--muted)]">{matchedAnn.body}</p>
+                      )}
+                      <p className="text-xs text-[var(--muted)]">
+                        {new Date(n.created_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2 pl-7 sm:pl-0">
+                    <form action={markNotificationRead.bind(null, n.id)}>
+                      <button
+                        type="submit"
+                        disabled={isRead}
+                        className={`hf-btn-secondary py-1.5 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
+                      >
+                        <Check size={14} className={isRead ? "text-emerald-500" : ""} />
+                        {isRead ? "Read" : "Mark read"}
+                      </button>
+                    </form>
+                    <form action={deleteNotification.bind(null, n.id)}>
+                      <button
+                        type="submit"
+                        className="hf-btn-danger py-1.5 text-xs"
+                        aria-label={`Delete notification ${n.message}`}
+                      >
+                        <Trash2 size={14} />
+                        Delete
+                      </button>
+                    </form>
+                  </div>
                 </div>
-                {!n.read_at && <span className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-amber-500" />}
-              </form>
-            </li>
-          ))}
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <div className="hf-card p-8 text-center text-sm text-[var(--muted)]">No notifications yet.</div>

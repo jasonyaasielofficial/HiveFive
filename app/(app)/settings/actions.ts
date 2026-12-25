@@ -18,7 +18,7 @@ export async function deleteAccount(_previous: DeleteAccountState, form: FormDat
   }
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const serviceRoleKey = process.env.SUPABASE_SECRET_KEY;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!url || !serviceRoleKey) {
     return { error: "Account deletion is unavailable because server-side Supabase credentials are not configured." };
   }
@@ -28,6 +28,12 @@ export async function deleteAccount(_previous: DeleteAccountState, form: FormDat
   });
   const { error } = await admin.auth.admin.deleteUser(user.id);
   if (error) {
+    if (error.message.toLowerCase().includes("legacy api keys are disabled")) {
+      return {
+        error:
+          "Couldn't delete your account: the server's SUPABASE_SERVICE_ROLE_KEY is still using a disabled legacy JWT key. Update it in your hosting environment variables (e.g. Vercel) to your Supabase `sb_secret_...` key and redeploy.",
+      };
+    }
     return { error: `Couldn't delete your account: ${error.message}` };
   }
 
