@@ -51,7 +51,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                         </span>
                       )}
                     </div>
-                    {p.description && <p className="line-clamp-2 text-sm text-[var(--muted)]">{p.description}</p>}
+                    {p.description && (
+                      <p className="line-clamp-3 whitespace-pre-wrap text-sm text-[var(--muted)]">{p.description}</p>
+                    )}
                   </div>
                   <ArrowRight size={16} className="mt-1 shrink-0 text-[var(--muted)] opacity-0 transition group-hover:opacity-100" />
                 </Link>

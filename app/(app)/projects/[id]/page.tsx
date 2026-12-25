@@ -68,7 +68,7 @@ export default async function Page({
           </div>
         </div>
 
-        {p.description && <p className="text-[15px] leading-relaxed">{p.description}</p>}
+        {p.description && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{p.description}</p>}
 
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--line)] pt-3 text-sm text-[var(--muted)]">
           {(p.start_date || p.end_date) && (
