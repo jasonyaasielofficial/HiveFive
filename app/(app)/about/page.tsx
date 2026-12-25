@@ -3,9 +3,9 @@ import { Info, Users } from "lucide-react";
 const coreTeam = [
   "Jason Yaasiel",
   "Titus Senthilkumaran",
+  "Janarthani Krishna",
   "Akshitha Vengadesan",
   "Boas Flaming",
-  "Janarthani Krishna",
 ] as const;
 
 export default function AboutPage() {
