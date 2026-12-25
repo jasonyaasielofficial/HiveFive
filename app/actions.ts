@@ -14,9 +14,11 @@ export async function authenticate(mode: string, form: FormData) {
 
   if (mode === "register") {
     if (!name || name.length > 100) back(mode, "Enter your full name (up to 100 characters).");
-    const { error } = await supabase.auth.signUp({ email, password,
+    const { data, error } = await supabase.auth.signUp({ email, password,
       options: { data: { full_name: name }, emailRedirectTo: `${site}/auth/confirm` } });
-    back(mode, error?.message ?? "Check your email to confirm your account.");
+    if (error) back(mode, error.message);
+    if (data.session) redirect("/dashboard");
+    back(mode, "Check your email to confirm your account.");
   }
   if (mode === "forgot") {
     const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${site}/auth/confirm?next=/auth/reset` });
