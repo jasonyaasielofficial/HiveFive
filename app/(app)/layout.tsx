@@ -18,7 +18,7 @@ export default async function Shell({ children }: { children: React.ReactNode })
   const userRole = role?.role?.replace("_", " ") || "member";
 
   return (
-    <div className="min-h-screen overflow-x-hidden md:flex">
+    <div className="min-h-screen overflow-x-clip md:flex">
       <Nav
         unread={count ?? 0}
         admin={role?.role === "admin" || role?.role === "super_admin"}

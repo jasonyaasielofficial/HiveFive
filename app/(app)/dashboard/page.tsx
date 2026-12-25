@@ -340,9 +340,11 @@ export default async function Dashboard() {
                         <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
                           <span className="inline-flex items-center gap-1">
                             <Users size={12} />
-                            {memberCount} members
+                            {memberCount} {memberCount === 1 ? "member" : "members"}
                           </span>
-                          <span>{projDeadlines} deadlines</span>
+                          <span>
+                            {projDeadlines} {projDeadlines === 1 ? "deadline" : "deadlines"}
+                          </span>
                         </div>
                         {nextEv && (
                           <p className="mt-1 truncate text-xs text-[var(--muted)]">
