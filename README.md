@@ -3,7 +3,7 @@
 ## Setup
 
 1. Create a project at supabase.com.
-2. In the SQL Editor, run `supabase/migrations/001\_schema.sql`, then `002\_security.sql`, then `supabase/seed.sql`.
+2. In the Supabase SQL Editor, run the migration files in numeric order (`001_schema.sql` through `007_hardening.sql`), then run `supabase/seed.sql`. Migration `006_extras.sql` creates the `avatars` Storage bucket required for profile pictures. If an existing project reports “Bucket not found” when uploading a profile picture, run `006_extras.sql` in its SQL Editor if it has not already been applied.
 3. Register your own account (Authentication > Users > Add user), then make it Super Admin:
 
 update user\_roles set role = 'super\_admin'
