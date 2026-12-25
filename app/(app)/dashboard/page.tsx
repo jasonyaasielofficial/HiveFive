@@ -15,7 +15,7 @@ import {
   Users,
 } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
-import { deleteNotification, markNotificationRead, markRead } from "../notifications/actions";
+import { deleteNotification, markNotificationRead, markRead, respondToInvite } from "../notifications/actions";
 import HomeAnnouncements from "./home-announcements";
 
 type Ev = {
@@ -72,7 +72,7 @@ export default async function Dashboard() {
     timeZone: "Asia/Colombo",
   }).format(now);
 
-  const [me, ev, mem, allMembers, reg, note, ann, logs, people] = await Promise.all([
+  const [me, ev, mem, invitedMem, allMembers, reg, note, ann, logs, people] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", uid).single(),
     supabase
       .from("events")
@@ -82,9 +82,10 @@ export default async function Dashboard() {
       .or(`end_date.gte.${today},and(end_date.is.null,start_date.gte.${today})`)
       .order("start_date"),
     supabase.from("project_members").select("project_id, status, projects(name)").eq("user_id", uid).eq("status", "active"),
+    supabase.from("project_members").select("project_id").eq("user_id", uid).eq("status", "invited"),
     supabase.from("project_members").select("project_id").eq("status", "active"),
     supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
-    supabase.from("notifications").select("id,type,message,created_at,read_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("notifications").select("id,type,message,link,created_at,read_at").order("created_at", { ascending: false }).limit(5),
     supabase.from("announcements").select("id,title,body,created_at,author_id").order("created_at", { ascending: false }).limit(10),
     supabase.from("activity_logs").select("id,action,entity_id,actor_id,created_at").order("created_at", { ascending: false }).limit(5),
     supabase.from("member_directory").select("id,full_name"),
@@ -99,6 +100,7 @@ export default async function Dashboard() {
   }
 
   const firstName = (me.data?.full_name || "").split(" ")[0] || "there";
+  const invitedIds = new Set((invitedMem.data ?? []).map((m) => m.project_id));
   const events = ev.data as unknown as Ev[];
   const projects = mem.data as unknown as { project_id: string; status: string; projects: { name: string } }[];
   const days = (d: string) => Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
@@ -398,6 +400,11 @@ export default async function Dashboard() {
                 {note.data.map((n) => {
                   const matchedAnn = n.type === "announcement" ? ann.data?.find((a) => a.title === n.message) : undefined;
                   const isRead = !!n.read_at;
+                  const inviteProjectId =
+                    n.type === "membership" && n.link?.startsWith("/projects/")
+                      ? n.link.replace("/projects/", "")
+                      : null;
+                  const isPendingInvite = !!(inviteProjectId && invitedIds.has(inviteProjectId));
                   return (
                     <li key={n.id} className="space-y-2 py-3 first:pt-0 last:pb-0">
                       <div className="space-y-1">
@@ -415,26 +422,45 @@ export default async function Dashboard() {
                         )}
                       </div>
                       <div className="flex flex-wrap items-center gap-2">
-                        <form action={markNotificationRead.bind(null, n.id)}>
-                          <button
-                            type="submit"
-                            disabled={isRead}
-                            className={`hf-btn-secondary py-1 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
-                          >
-                            <Check size={12} className={isRead ? "text-emerald-500" : ""} />
-                            {isRead ? "Read" : "Mark read"}
-                          </button>
-                        </form>
-                        <form action={deleteNotification.bind(null, n.id)}>
-                          <button
-                            type="submit"
-                            className="hf-btn-danger py-1 text-xs"
-                            aria-label={`Delete notification ${n.message}`}
-                          >
-                            <Trash2 size={12} />
-                            Delete
-                          </button>
-                        </form>
+                        {isPendingInvite && inviteProjectId ? (
+                          <>
+                            <form action={respondToInvite.bind(null, inviteProjectId, n.id, true, "/dashboard")}>
+                              <button type="submit" className="hf-btn-primary py-1 text-xs">
+                                <Check size={12} />
+                                Accept invite
+                              </button>
+                            </form>
+                            <form action={respondToInvite.bind(null, inviteProjectId, n.id, false, "/dashboard")}>
+                              <button type="submit" className="hf-btn-danger py-1 text-xs">
+                                <Trash2 size={12} />
+                                Decline
+                              </button>
+                            </form>
+                          </>
+                        ) : (
+                          <>
+                            <form action={markNotificationRead.bind(null, n.id)}>
+                              <button
+                                type="submit"
+                                disabled={isRead}
+                                className={`hf-btn-secondary py-1 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
+                              >
+                                <Check size={12} className={isRead ? "text-emerald-500" : ""} />
+                                {isRead ? "Read" : "Mark read"}
+                              </button>
+                            </form>
+                            <form action={deleteNotification.bind(null, n.id)}>
+                              <button
+                                type="submit"
+                                className="hf-btn-danger py-1 text-xs"
+                                aria-label={`Delete notification ${n.message}`}
+                              >
+                                <Trash2 size={12} />
+                                Delete
+                              </button>
+                            </form>
+                          </>
+                        )}
                       </div>
                     </li>
                   );

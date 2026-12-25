@@ -43,6 +43,40 @@ export async function deleteNotification(id: string) {
   revalidatePath("/", "layout");
 }
 
+export async function respondToInvite(
+  projectId: string,
+  notificationId: string,
+  accept: boolean,
+  redirectTo: string
+) {
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  if (!user) return;
+
+  if (accept) {
+    await supabase
+      .from("project_members")
+      .update({ status: "active" })
+      .eq("project_id", projectId)
+      .eq("user_id", user.id)
+      .eq("status", "invited");
+    await supabase
+      .from("notifications")
+      .update({ read_at: new Date().toISOString() })
+      .eq("id", notificationId)
+      .eq("user_id", user.id);
+  } else {
+    await supabase
+      .from("project_members")
+      .delete()
+      .eq("project_id", projectId)
+      .eq("user_id", user.id);
+    await deleteNotification(notificationId);
+  }
+
+  revalidatePath("/", "layout");
+  redirect(`${redirectTo}?msg=${encodeURIComponent(accept ? "Invitation accepted." : "Invitation declined.")}`);
+}
+
 export async function savePreferences(form: FormData) {
   const supabase = await db();
   const uid = (await supabase.auth.getUser()).data.user!.id;

@@ -1,10 +1,11 @@
 import { Bell, Check, CheckCheck, Trash2 } from "lucide-react";
-import { db } from "@/lib/supabase";
-import { deleteNotification, markNotificationRead, markRead } from "./actions";
+import { db, getUser } from "@/lib/supabase";
+import { deleteNotification, markNotificationRead, markRead, respondToInvite } from "./actions";
 
 export default async function Page() {
-  const supabase = await db();
-  const [list, admin, logs, anns] = await Promise.all([
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
+  const [list, admin, logs, anns, invitedMem] = await Promise.all([
     supabase.from("notifications").select("*").order("created_at", { ascending: false }).limit(100),
     supabase.rpc("is_admin"),
     supabase
@@ -13,7 +14,10 @@ export default async function Page() {
       .order("scheduled_date", { ascending: false })
       .limit(50),
     supabase.from("announcements").select("title,body").order("created_at", { ascending: false }).limit(25),
+    supabase.from("project_members").select("project_id").eq("user_id", uid).eq("status", "invited"),
   ]);
+
+  const invitedIds = new Set((invitedMem.data ?? []).map((m) => m.project_id));
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -35,22 +39,26 @@ export default async function Page() {
       {list.data?.length ? (
         <ul className="space-y-2.5">
           {list.data.map((n) => {
-            const matchedAnn =
-              n.type === "announcement" ? anns.data?.find((a) => a.title === n.message) : undefined;
+            const matchedAnn = n.type === "announcement" ? anns.data?.find((a) => a.title === n.message) : undefined;
             const isRead = !!n.read_at;
+            const inviteProjectId =
+              n.type === "membership" && n.link?.startsWith("/projects/")
+                ? n.link.replace("/projects/", "")
+                : null;
+            const isPendingInvite = !!(inviteProjectId && invitedIds.has(inviteProjectId));
 
             return (
               <li
                 key={n.id}
                 className={`hf-card p-4 transition ${
-                  isRead ? "opacity-80" : "border-amber-400/50 bg-amber-400/[0.04]"
+                  isRead ? "opacity-80" : "border-[#ffb000]/50 bg-[#ffb000]/[0.04]"
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-1 items-start gap-3">
                     <Bell
                       size={16}
-                      className={`mt-1 shrink-0 ${isRead ? "text-[var(--muted)]" : "text-amber-500"}`}
+                      className={`mt-1 shrink-0 ${isRead ? "text-[var(--muted)]" : "text-[#ffb000]"}`}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <form action={markRead.bind(null, n.id, n.link)}>
@@ -67,27 +75,46 @@ export default async function Page() {
                     </div>
                   </div>
 
-                  <div className="flex shrink-0 items-center gap-2 pl-7 sm:pl-0">
-                    <form action={markNotificationRead.bind(null, n.id)}>
-                      <button
-                        type="submit"
-                        disabled={isRead}
-                        className={`hf-btn-secondary py-1.5 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
-                      >
-                        <Check size={14} className={isRead ? "text-emerald-500" : ""} />
-                        {isRead ? "Read" : "Mark read"}
-                      </button>
-                    </form>
-                    <form action={deleteNotification.bind(null, n.id)}>
-                      <button
-                        type="submit"
-                        className="hf-btn-danger py-1.5 text-xs"
-                        aria-label={`Delete notification ${n.message}`}
-                      >
-                        <Trash2 size={14} />
-                        Delete
-                      </button>
-                    </form>
+                  <div className="flex shrink-0 flex-wrap items-center gap-2 pl-7 sm:pl-0">
+                    {isPendingInvite && inviteProjectId ? (
+                      <>
+                        <form action={respondToInvite.bind(null, inviteProjectId, n.id, true, "/notifications")}>
+                          <button type="submit" className="hf-btn-primary py-1.5 text-xs">
+                            <Check size={14} />
+                            Accept invite
+                          </button>
+                        </form>
+                        <form action={respondToInvite.bind(null, inviteProjectId, n.id, false, "/notifications")}>
+                          <button type="submit" className="hf-btn-danger py-1.5 text-xs">
+                            <Trash2 size={14} />
+                            Decline
+                          </button>
+                        </form>
+                      </>
+                    ) : (
+                      <>
+                        <form action={markNotificationRead.bind(null, n.id)}>
+                          <button
+                            type="submit"
+                            disabled={isRead}
+                            className={`hf-btn-secondary py-1.5 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
+                          >
+                            <Check size={14} className={isRead ? "text-emerald-500" : ""} />
+                            {isRead ? "Read" : "Mark read"}
+                          </button>
+                        </form>
+                        <form action={deleteNotification.bind(null, n.id)}>
+                          <button
+                            type="submit"
+                            className="hf-btn-danger py-1.5 text-xs"
+                            aria-label={`Delete notification ${n.message}`}
+                          >
+                            <Trash2 size={14} />
+                            Delete
+                          </button>
+                        </form>
+                      </>
+                    )}
                   </div>
                 </div>
               </li>
