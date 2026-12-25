@@ -17,6 +17,8 @@ update user\_roles set role = 'super\_admin'
     SUPABASE\_SERVICE\_ROLE\_KEY=   # server only
     RESEND\_API\_KEY=              # server only
 
+`SUPABASE_SERVICE_ROLE_KEY` must be configured on the server for account deletion.
+
 
 ## Roadmap
 
