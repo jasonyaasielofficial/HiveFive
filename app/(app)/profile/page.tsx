@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { Calendar, FolderKanban, Ticket } from "lucide-react";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import { allEvents } from "@/lib/events";
 import { saveProfile } from "../extra-actions";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
-  const s = await db();
-  const user = (await s.auth.getUser()).data.user!;
+  const [s, u] = await Promise.all([db(), getUser()]);
+  const user = u!;
   const [{ data: p }, events] = await Promise.all([
     s.from("profiles").select("*").eq("id", user.id).single(),
     allEvents(),

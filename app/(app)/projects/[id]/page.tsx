@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Users } from "lucide-react";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import { allEvents, when } from "@/lib/events";
 import { membership } from "../actions";
 import ProjectForm from "../form";
@@ -13,10 +13,8 @@ export default async function Page({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ msg?: string }>;
 }) {
-  const { id } = await params;
-  const { msg } = await searchParams;
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [{ id }, { msg }, supabase, user] = await Promise.all([params, searchParams, db(), getUser()]);
+  const uid = user!.id;
   const [{ data: p }, members, people, { data: admin }, events] = await Promise.all([
     supabase.from("projects").select("*").eq("id", id).single(),
     supabase.from("project_members").select("user_id,status").eq("project_id", id),

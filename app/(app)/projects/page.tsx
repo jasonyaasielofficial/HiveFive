@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, FolderKanban } from "lucide-react";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import ProjectForm from "./form";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
   const [projects, mine, admin, people] = await Promise.all([
     supabase.from("projects").select("*").order("name"),
     supabase.from("project_members").select("project_id,status").eq("user_id", uid),

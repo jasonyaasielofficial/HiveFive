@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download } from "lucide-react";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import { addDays, allEvents, last, today, type Ev } from "@/lib/events";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -9,8 +9,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const date = /^\d{4}-\d\d-\d\d$/.test(p.date ?? "") ? p.date! : today();
   const filter = p.filter ?? "";
 
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
   const [all, mem, reg] = await Promise.all([
     allEvents(),
     supabase.from("project_members").select("project_id").eq("user_id", uid).eq("status", "active"),

@@ -1,10 +1,10 @@
 import { logout } from "@/app/actions";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import Nav from "./nav";
 
 export default async function Shell({ children }: { children: React.ReactNode }) {
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
   const [{ data: me }, { data: role }, { count }] = await Promise.all([
     supabase.from("profiles").select("full_name,status,avatar_url").eq("id", uid).single(),
     supabase.from("user_roles").select("role").eq("user_id", uid).single(),

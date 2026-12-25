@@ -12,8 +12,8 @@ import {
   Paperclip,
   Users,
 } from "lucide-react";
-import { db } from "@/lib/supabase";
-import { allEvents, today, when } from "@/lib/events";
+import { db, getUser } from "@/lib/supabase";
+import { getEventById, today, when } from "@/lib/events";
 import { toggleMute } from "../../notifications/actions";
 import { attach, bookmark } from "../../extra-actions";
 import { changeEvent, register } from "../actions";
@@ -25,34 +25,28 @@ export default async function Page({
   params: Promise<{ id: string }>;
   searchParams: Promise<{ msg?: string }>;
 }) {
-  const { id } = await params;
-  const { msg } = await searchParams;
-  const e = (await allEvents()).find((x) => x.id === id);
-  if (!e) notFound();
+  const [{ id }, { msg }, supabase, user] = await Promise.all([params, searchParams, db(), getUser()]);
+  const uid = user!.id;
 
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
-  const [{ data: admin }, logs, people] = await Promise.all([
+  const [e, { data: admin }, logs, people, regs, counts, mark, files] = await Promise.all([
+    getEventById(id),
     supabase.rpc("is_admin"),
     supabase.from("activity_logs").select("*").eq("entity_id", id).order("created_at", { ascending: false }),
     supabase.from("member_directory").select("id,full_name"),
+    supabase.from("event_registrations").select("user_id").eq("event_id", id).eq("status", "registered"),
+    supabase.rpc("registration_counts"),
+    supabase.from("event_bookmarks").select("event_id").eq("event_id", id).eq("user_id", uid),
+    supabase.from("event_attachments").select("*").eq("event_id", id),
   ]);
+  if (!e) notFound();
 
   const left = e.start_date
     ? Math.round((Date.parse((e.deadline_type && e.end_date) || e.start_date) - Date.parse(today())) / 86400000)
     : -1;
 
-  const [regs, counts] = await Promise.all([
-    supabase.from("event_registrations").select("user_id").eq("event_id", id).eq("status", "registered"),
-    supabase.rpc("registration_counts"),
-  ]);
   const count = (counts.data as { event_id: string; n: number }[] | null)?.find((c) => c.event_id === id)?.n ?? 0;
   const joined = regs.data?.some((r) => r.user_id === uid);
 
-  const [mark, files] = await Promise.all([
-    supabase.from("event_bookmarks").select("event_id").eq("event_id", id).eq("user_id", uid),
-    supabase.from("event_attachments").select("*").eq("event_id", id),
-  ]);
   const links = await Promise.all(
     (files.data ?? []).map(async (f) => ({
       ...f,

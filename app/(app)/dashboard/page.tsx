@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { ArrowRight, Bell, Calendar, CalendarClock, Clock, FolderKanban, Plus, Sparkles } from "lucide-react";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 
 type Ev = {
   id: string;
@@ -16,8 +16,8 @@ type Ev = {
 };
 
 export default async function Dashboard() {
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
   const [ev, mem, reg, note] = await Promise.all([
     supabase

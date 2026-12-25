@@ -1,10 +1,10 @@
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import { savePreferences } from "../notifications/actions";
 import DeleteAccount from "./delete-account";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
   const { data: p } = await supabase.from("notification_preferences").select("*").eq("user_id", uid).single();
   const { msg } = await searchParams;
   const box = (name: string, label: string, on: boolean, value?: number) =>

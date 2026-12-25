@@ -5,7 +5,10 @@ import { allEvents, last, today, when } from "@/lib/events";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams;
-  const all = await allEvents();
+  const [all, countsRes] = await Promise.all([
+    allEvents(),
+    p.sort === "popular" ? db().then((s) => s.rpc("registration_counts")) : Promise.resolve(null),
+  ]);
   const q = (p.q ?? "").toLowerCase();
   const list = all.filter(
     (e) =>
@@ -20,9 +23,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   );
 
   if (p.sort === "recent") list.sort((a, b) => b.created_at.localeCompare(a.created_at));
-  if (p.sort === "popular") {
-    const { data } = await (await db()).rpc("registration_counts");
-    const n = new Map((data as { event_id: string; n: number }[] | null)?.map((r) => [r.event_id, r.n]));
+  if (p.sort === "popular" && countsRes) {
+    const n = new Map((countsRes.data as { event_id: string; n: number }[] | null)?.map((r) => [r.event_id, r.n]));
     list.sort((a, b) => (n.get(b.id) ?? 0) - (n.get(a.id) ?? 0));
   }
 

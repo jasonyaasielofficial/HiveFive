@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { ArrowRight, Ticket } from "lucide-react";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import { allEvents, when } from "@/lib/events";
 
 export default async function Page() {
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
   const [events, reg] = await Promise.all([
     allEvents(),
     supabase.from("event_registrations").select("event_id,status").eq("user_id", uid),

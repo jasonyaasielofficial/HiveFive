@@ -1,10 +1,10 @@
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import type { Ev } from "@/lib/events";
 import { saveEvent } from "./actions";
 
 export default async function EventForm({ event, msg }: { event?: Ev; msg?: string }) {
-  const supabase = await db();
-  const uid = (await supabase.auth.getUser()).data.user!.id;
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const uid = user!.id;
   const [cats, projects, mem, admin, aud] = await Promise.all([
     supabase.from("event_categories").select("id,name").order("id"),
     supabase.from("projects").select("id,name,coordinator_id").order("name"),
