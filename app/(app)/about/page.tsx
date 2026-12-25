@@ -5,7 +5,7 @@ const coreTeam = [
   "Titus Senthilkumaran",
   "Janarthani Krishna",
   "Akshitha Vengadesan",
-  "Boas Flaming",
+  "Leenus Flaming",
 ] as const;
 
 export default function AboutPage() {
