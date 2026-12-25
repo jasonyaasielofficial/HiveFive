@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Calendar, Plus, Trash2, Users } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
 import { allEvents, when } from "@/lib/events";
 import { deleteProject, deleteProjectEvent, membership } from "../actions";
@@ -27,6 +27,7 @@ export default async function Page({
   const all = members.data ?? [];
   const me = all.find((m) => m.user_id === uid)?.status;
   const manage = admin || p.coordinator_id === uid;
+  const canCreateEvent = admin || p.coordinator_id === uid || all.some((m) => m.user_id === uid && m.status === "active");
   const name = (u: string) => people.data?.find((x) => x.id === u)?.full_name || "Unnamed member";
   const projectEvents = events.filter((e) => e.project_id === id && e.status !== "archived");
 
@@ -85,10 +86,18 @@ export default async function Page({
       </section>
 
       <section className="hf-card space-y-3 p-5 sm:p-6">
-        <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-          <Calendar size={18} className="text-amber-500" />
-          Events ({projectEvents.length})
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+            <Calendar size={18} className="text-amber-500" />
+            Events ({projectEvents.length})
+          </h2>
+          {canCreateEvent && (
+            <Link href={`/events/new?project=${encodeURIComponent(id)}`} className="hf-btn-primary py-1.5 text-sm">
+              <Plus size={15} />
+              Add event
+            </Link>
+          )}
+        </div>
         {projectEvents.length ? (
           <ul className="divide-y divide-[var(--line)]">
             {projectEvents.map((e) => (

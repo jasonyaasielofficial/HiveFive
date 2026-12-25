@@ -2,7 +2,7 @@ import { db, getUser } from "@/lib/supabase";
 import type { Ev } from "@/lib/events";
 import { saveEvent } from "./actions";
 
-export default async function EventForm({ event, msg }: { event?: Ev; msg?: string }) {
+export default async function EventForm({ event, msg, projectId }: { event?: Ev; msg?: string; projectId?: string }) {
   const [supabase, user] = await Promise.all([db(), getUser()]);
   const uid = user!.id;
   const [cats, projects, mem, admin, aud] = await Promise.all([
@@ -88,7 +88,7 @@ export default async function EventForm({ event, msg }: { event?: Ev; msg?: stri
 
         <label className="block space-y-1.5 text-sm font-medium">
           <span>Project</span>
-          <select className="hf-input" name="project_id" defaultValue={event?.project_id ?? ""}>
+          <select className="hf-input" name="project_id" defaultValue={event?.project_id ?? projectId ?? ""}>
             <option value="">None</option>
             {mine.map((p) => (
               <option key={p.id} value={p.id}>
