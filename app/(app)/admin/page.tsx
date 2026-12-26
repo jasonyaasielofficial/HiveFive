@@ -1,8 +1,9 @@
 import { notFound } from "next/navigation";
-import { Calendar, Clock, FolderKanban, Search, Users } from "lucide-react";
+import { Calendar, Clock, FolderKanban, Users } from "lucide-react";
 import { db } from "@/lib/supabase";
 import { allEvents, today } from "@/lib/events";
-import { retry, setRole, setStatus } from "../extra-actions";
+import { retry } from "../extra-actions";
+import MembersSearch from "./members-search";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string; q?: string }> }) {
   const s = await db();
@@ -37,9 +38,6 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       icon: Clock,
     },
   ];
-
-  const filteredUsers =
-    users.data?.filter((u) => `${u.full_name} ${u.email}`.toLowerCase().includes(q.toLowerCase())) ?? [];
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -85,49 +83,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         </section>
       </div>
 
-      <section className="hf-card space-y-4 p-5 sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <h2 className="font-display text-lg font-bold">Members ({filteredUsers.length})</h2>
-          <form className="relative w-full sm:w-64">
-            <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-            <input className="hf-input pl-9 text-sm" name="q" defaultValue={q} placeholder="Search name or email" aria-label="Search members" />
-          </form>
-        </div>
-
-        <ul className="divide-y divide-[var(--line)]">
-          {filteredUsers.map((u) => {
-            const role = roles.data?.find((r) => r.user_id === u.id)?.role;
-            return (
-              <li key={u.id} className="flex flex-col justify-between gap-3 py-3.5 first:pt-0 last:pb-0 lg:flex-row lg:items-center">
-                <div className="min-w-0">
-                  <p className="font-semibold">{u.full_name || "Unnamed"}</p>
-                  <p className="truncate text-xs text-[var(--muted)] sm:text-sm">
-                    {u.email} {u.batch && `· ${u.batch}`} ·{" "}
-                    <span className={u.status === "active" ? "text-emerald-600 dark:text-emerald-400" : "text-red-500"}>
-                      {u.status}
-                    </span>
-                  </p>
-                </div>
-                <div className="flex flex-wrap items-center gap-2">
-                  <form action={setRole.bind(null, u.id)} className="flex items-center gap-2">
-                    <select name="role" key={role} defaultValue={role} className="hf-input w-auto py-1.5 text-xs sm:text-sm" aria-label="Role">
-                      <option value="member">Member</option>
-                      <option value="admin">Admin</option>
-                      <option value="super_admin">Super admin</option>
-                    </select>
-                    <button className="hf-btn-secondary py-1.5 text-xs">Set role</button>
-                  </form>
-                  <form action={setStatus.bind(null, u.id, u.status === "active" ? "suspended" : "active")}>
-                    <button className={u.status === "active" ? "hf-btn-danger py-1.5 text-xs" : "hf-btn-secondary py-1.5 text-xs"}>
-                      {u.status === "active" ? "Suspend" : "Reactivate"}
-                    </button>
-                  </form>
-                </div>
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+      <MembersSearch members={users.data ?? []} roles={roles.data ?? []} initialQuery={q} />
 
       <section className="hf-card space-y-3 p-5 sm:p-6">
         <h2 className="font-display text-lg font-bold">Failed emails</h2>
