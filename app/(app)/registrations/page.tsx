@@ -1,34 +1,16 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ArrowRight, Ticket } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
 import { allEvents, when } from "@/lib/events";
 
 export default async function Page() {
   const [supabase, user] = await Promise.all([db(), getUser()]);
-  if (!user) redirect("/auth/login");
-
-  const [events, registrations] = await Promise.all([
+  const uid = user!.id;
+  const [events, reg] = await Promise.all([
     allEvents(),
-    supabase
-      .from("event_registrations")
-      .select("event_id,status")
-      .eq("user_id", user.id)
-      .eq("status", "registered"),
+    supabase.from("event_registrations").select("event_id,status").eq("user_id", uid),
   ]);
-
-  if (registrations.error) {
-    return (
-      <div className="max-w-3xl">
-        <div className="hf-card p-6" role="alert">
-          <p className="font-semibold text-red-500">Couldn&apos;t load your registrations. Refresh to try again.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const registeredEventIds = new Set((registrations.data ?? []).map((registration) => registration.event_id));
-  const list = events.filter((event) => registeredEventIds.has(event.id));
+  const list = events.filter((e) => reg.data?.some((r) => r.event_id === e.id));
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -40,7 +22,7 @@ export default async function Page() {
       {list.length ? (
         <ul className="space-y-2.5">
           {list.map((e) => {
-            const status = e.status === "cancelled" ? "event cancelled" : "registered";
+            const st = e.status === "cancelled" ? "event cancelled" : reg.data!.find((r) => r.event_id === e.id)!.status;
             return (
               <li key={e.id}>
                 <Link
@@ -53,12 +35,12 @@ export default async function Page() {
                       <h2 className="font-semibold group-hover:text-amber-600 dark:group-hover:text-amber-400">{e.title}</h2>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
-                          status === "registered"
+                          st === "registered"
                             ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
                             : "bg-red-500/15 text-red-700 dark:text-red-300"
                         }`}
                       >
-                        {status}
+                        {st}
                       </span>
                     </div>
                     <p className="text-sm text-[var(--muted)]">{when(e)}</p>
