@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Plus, Search } from "lucide-react";
+import { Plus } from "lucide-react";
 import { db } from "@/lib/supabase";
 import { allEvents, last, today, when } from "@/lib/events";
-import EventsList from "./events-list";
+import EventsBrowser from "./events-browser";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams;
@@ -13,13 +13,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     supabase.from("projects").select("id,name").order("name"),
   ]);
 
-  const q = (p.q ?? "").toLowerCase();
   const list = all.filter(
     (e) =>
-      [e.title, e.description, e.organizer, e.venue, e.projects?.name, e.event_categories.name]
-        .join(" ")
-        .toLowerCase()
-        .includes(q) &&
       (!p.category || e.event_categories.name === p.category) &&
       (!p.project || e.project_id === p.project) &&
       (!p.date || (!!e.start_date && e.start_date <= p.date && last(e) >= p.date)) &&
@@ -50,50 +45,19 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         </Link>
       </header>
 
-      <form className="hf-card grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-7">
-        <div className="relative sm:col-span-2 lg:col-span-2">
-          <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
-          <input
-            className="hf-input pl-9"
-            name="q"
-            defaultValue={p.q}
-            placeholder="Search events or projects"
-            aria-label="Search"
-          />
-        </div>
-        <select className="hf-input" name="category" defaultValue={p.category} aria-label="Category">
-          <option value="">All categories</option>
-          {[...new Set(all.map((e) => e.event_categories.name))].map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
-        <select className="hf-input" name="project" defaultValue={p.project} aria-label="Project">
-          <option value="">All projects</option>
-          {projectsRes.data?.map((pr) => (
-            <option key={pr.id} value={pr.id}>
-              {pr.name}
-            </option>
-          ))}
-        </select>
-        <input className="hf-input" type="date" name="date" defaultValue={p.date} aria-label="Date" />
-        <select className="hf-input" name="show" defaultValue={p.show} aria-label="Show">
-          <option value="">Upcoming</option>
-          <option value="deadlines">Deadlines</option>
-          <option value="all">All, including past</option>
-        </select>
-        <div className="flex gap-2">
-          <select className="hf-input" name="sort" defaultValue={p.sort} aria-label="Sort">
-            <option value="">By date</option>
-            <option value="recent">Recently added</option>
-            <option value="popular">Most registrations</option>
-          </select>
-          <button type="submit" className="hf-btn-primary shrink-0 px-3.5">
-            Apply
-          </button>
-        </div>
-      </form>
-
-      <EventsList items={items} />
+      <EventsBrowser
+        items={items}
+        categories={[...new Set(all.map((e) => e.event_categories.name))]}
+        projects={projectsRes.data ?? []}
+        initialFilters={{
+          q: p.q ?? "",
+          category: p.category ?? "",
+          project: p.project ?? "",
+          date: p.date ?? "",
+          show: p.show ?? "",
+          sort: p.sort ?? "",
+        }}
+      />
     </div>
   );
 }
