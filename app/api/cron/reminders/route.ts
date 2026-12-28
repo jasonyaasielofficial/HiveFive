@@ -2,6 +2,14 @@ import { createClient } from "@supabase/supabase-js";
 
 export const maxDuration = 300;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+const eventTime = (at: string | null) => {
+  if (!at) return "";
+  const [hour, minute] = at.slice(0, 5).split(":").map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return "";
+  const suffix = hour >= 12 ? "PM" : "AM";
+  const displayHour = hour % 12 || 12;
+  return `${displayHour}:${String(minute).padStart(2, "0")} ${suffix}`;
+};
 
 export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
@@ -13,13 +21,14 @@ export async function GET(req: Request) {
   for (const r of data) {
     const left = r.days_left === 0 ? "Today" : r.days_left === 1 ? "1 day left" : `${r.days_left} days left`;
     const link = `${process.env.NEXT_PUBLIC_SITE_URL}/events/${r.event_id}`;
+    const time = eventTime(r.at);
     let problem: string | null = null;
     try {
       const res = await fetch("https://api.resend.com/emails", {
         method: "POST",
         headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": r.log_id },
         body: JSON.stringify({ from: process.env.EMAIL_FROM, to: r.email, subject: `HiveFive: ${r.title} (${left})`,
-          html: `<h2 style="color:#2b1d45">HiveFive</h2><h3>${esc(r.title)}</h3><p><b>${r.due} ${r.at?.slice(0, 5) ?? ""} (Sri Lanka time). ${left}.</b></p>
+          html: `<h2 style="color:#2b1d45">HiveFive</h2><h3>${esc(r.title)}</h3><p><b>${r.due}${time ? ` at ${time}` : ""} (Sri Lanka time). ${left}.</b></p>
 <p>${esc(r.description ?? "")}</p>${r.project ? `<p>Project: ${esc(r.project)}</p>` : ""}${r.venue ? `<p>Venue: ${esc(r.venue)}</p>` : ""}
 <p><a href="${link}" style="background:#fbbf24;color:#000;padding:10px 18px;border-radius:8px">View event</a></p><p>${link}</p>` }),
       });
