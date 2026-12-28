@@ -1,6 +1,15 @@
 "use server";
+import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { db } from "@/lib/supabase";
+
+const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+const formatEventTime = (value: string | null) => {
+  if (!value) return "";
+  const [hour, minute] = value.slice(0, 5).split(":").map(Number);
+  if (!Number.isFinite(hour) || !Number.isFinite(minute)) return "";
+  return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
+};
 
 export async function saveEvent(id: string | null, form: FormData) {
   const supabase = await db();
@@ -42,6 +51,89 @@ export async function changeEvent(id: string, action: "published" | "cancelled" 
   const res = action === "delete" ? await table.delete().eq("id", id).select("id") : await table.update({ status: action }).eq("id", id).select("id");
   if (res.error || !res.data.length) redirect(`/events/${id}?msg=That+action+isn’t+allowed.`);
   redirect(action === "delete" ? "/events" : `/events/${id}?msg=Event+updated.`);
+}
+
+export async function sendImmediateReminder(id: string) {
+  const path = `/events/${encodeURIComponent(id)}`;
+  const finish = (message: string): never => redirect(`${path}?msg=${encodeURIComponent(message)}`);
+  const supabase = await db();
+  const { data: isAdmin, error: permissionError } = await supabase.rpc("is_admin");
+  if (permissionError || !isAdmin) return finish("Only admins can send event reminders.");
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const resendApiKey = process.env.RESEND_API_KEY;
+  const emailFrom = process.env.EMAIL_FROM;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+  if (!url || !serviceRoleKey || !resendApiKey || !emailFrom || !siteUrl) {
+    return finish("Immediate reminders are unavailable because server email settings are incomplete.");
+  }
+
+  const adminDb = createClient(url, serviceRoleKey, {
+    auth: { autoRefreshToken: false, persistSession: false },
+  });
+  const { data: event, error: eventError } = await adminDb
+    .from("events")
+    .select("title,description,start_date,end_date,start_time,end_time,deadline_type,venue,status,date_precision")
+    .eq("id", id)
+    .maybeSingle();
+  if (eventError) return finish("Could not load this event.");
+  if (!event) return finish("Event not found.");
+
+  const dueDate = event.deadline_type && event.end_date ? event.end_date : event.start_date;
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
+  if (event.status !== "published" || event.date_precision !== "exact" || !dueDate || dueDate < today) {
+    return finish("Only upcoming published events with an exact date can send reminders.");
+  }
+
+  const { data: recipientIds, error: recipientsError } = await adminDb.rpc("reminder_recipients", { e_id: id });
+  if (recipientsError) return finish("Could not determine eligible reminder recipients.");
+  if (!recipientIds || recipientIds.length === 0) return finish("No eligible recipients. Check the event audience and email reminder preferences.");
+
+  const { data: recipients, error: profilesError } = await adminDb
+    .from("profiles")
+    .select("email")
+    .in("id", recipientIds);
+  if (profilesError) return finish("Could not load recipient email addresses.");
+  if (!recipients || recipients.length === 0) return finish("No eligible recipients have an email address.");
+
+  const dueTime = event.deadline_type ? event.end_time ?? event.start_time : event.start_time;
+  const time = formatEventTime(dueTime);
+  const daysLeft = Math.round((Date.parse(`${dueDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
+  const left = daysLeft === 0 ? "Today" : daysLeft === 1 ? "1 day left" : `${daysLeft} days left`;
+  const link = `${siteUrl}/events/${id}`;
+  const html = `<h2 style="color:#2b1d45">HiveFive</h2><h3>${escapeHtml(event.title)}</h3><p><b>${dueDate}${time ? ` at ${time}` : ""} (Sri Lanka time). ${left}.</b></p>
+<p>${escapeHtml(event.description ?? "")}</p>${event.venue ? `<p>Venue: ${escapeHtml(event.venue)}</p>` : ""}
+<p><a href="${escapeHtml(link)}" style="background:#fbbf24;color:#000;padding:10px 18px;border-radius:8px">View event</a></p><p>${escapeHtml(link)}</p>`;
+
+  let sent = 0;
+  let failed = 0;
+  for (const recipient of recipients) {
+    try {
+      const response = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
+        body: JSON.stringify({
+          from: emailFrom,
+          to: recipient.email,
+          subject: `HiveFive: ${event.title} (${left})`,
+          html,
+        }),
+      });
+      if (response.ok) sent++;
+      else {
+        failed++;
+        console.error("Immediate event reminder rejected by email provider", { eventId: id, status: response.status });
+      }
+    } catch (error) {
+      failed++;
+      console.error("Immediate event reminder request failed", { eventId: id, error });
+    }
+    await new Promise((resolve) => setTimeout(resolve, 550));
+  }
+
+  if (failed) return finish(`Sent ${sent} of ${recipients.length} reminders; ${failed} failed. Check email settings and retry.`);
+  return finish(`Sent an immediate reminder to ${sent} recipient${sent === 1 ? "" : "s"}.`);
 }
 
 export async function register(id: string, status: "registered" | "cancelled") {

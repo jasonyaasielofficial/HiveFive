@@ -16,7 +16,9 @@ import { db, getUser } from "@/lib/supabase";
 import { getEventById, today, when } from "@/lib/events";
 import { toggleMute } from "../../notifications/actions";
 import { attach, bookmark } from "../../extra-actions";
-import { changeEvent, register } from "../actions";
+import { changeEvent, register, sendImmediateReminder } from "../actions";
+
+export const maxDuration = 300;
 
 export default async function Page({
   params,
@@ -243,6 +245,11 @@ export default async function Page({
             </Link>
             {e.status === "published" ? actionBtn("Cancel event", "cancelled") : actionBtn("Publish", "published")}
             {admin && e.status !== "archived" && actionBtn("Archive", "archived")}
+            {admin && e.status === "published" && e.date_precision === "exact" && e.start_date && left >= 0 && (
+              <form action={sendImmediateReminder.bind(null, id)}>
+                <button className="hf-btn-primary">Remind now</button>
+              </form>
+            )}
             <details className="inline-block">
               <summary className="hf-btn-danger list-none">Delete</summary>
               <div className="mt-2">{actionBtn("Yes, delete permanently", "delete", true)}</div>
