@@ -1,9 +1,15 @@
 "use server";
 import { createClient } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
+import { sendTransactionalEmail } from "@/lib/email";
 import { db } from "@/lib/supabase";
 
 const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
+const emailFailureMessage = (error: unknown) =>
+  (error instanceof Error ? error.message : String(error))
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email address]")
+    .replace(/[\r\n]+/g, " ")
+    .slice(0, 180);
 const formatEventTime = (value: string | null) => {
   if (!value) return "";
   const [hour, minute] = value.slice(0, 5).split(":").map(Number);
@@ -62,10 +68,10 @@ export async function sendImmediateReminder(id: string) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  const resendApiKey = process.env.RESEND_API_KEY;
+  const brevoApiKey = process.env.BREVO_API_KEY;
   const emailFrom = process.env.EMAIL_FROM;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!url || !serviceRoleKey || !resendApiKey || !emailFrom || !siteUrl) {
+  if (!url || !serviceRoleKey || !brevoApiKey || !emailFrom || !siteUrl) {
     return finish("Immediate reminders are unavailable because server email settings are incomplete.");
   }
 
@@ -108,31 +114,27 @@ export async function sendImmediateReminder(id: string) {
 
   let sent = 0;
   let failed = 0;
+  const failureDetails = new Set<string>();
   for (const recipient of recipients) {
     try {
-      const response = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${resendApiKey}`, "Content-Type": "application/json" },
-        body: JSON.stringify({
-          from: emailFrom,
+        await sendTransactionalEmail({
           to: recipient.email,
           subject: `HiveFive: ${event.title} (${left})`,
           html,
-        }),
       });
-      if (response.ok) sent++;
-      else {
-        failed++;
-        console.error("Immediate event reminder rejected by email provider", { eventId: id, status: response.status });
-      }
+        sent++;
     } catch (error) {
       failed++;
+      failureDetails.add(emailFailureMessage(error));
       console.error("Immediate event reminder request failed", { eventId: id, error });
     }
     await new Promise((resolve) => setTimeout(resolve, 550));
   }
 
-  if (failed) return finish(`Sent ${sent} of ${recipients.length} reminders; ${failed} failed. Check email settings and retry.`);
+  if (failed) {
+    const details = [...failureDetails].slice(0, 2).join(" | ");
+    return finish(`Sent ${sent} of ${recipients.length} reminders; ${failed} failed. ${details}`);
+  }
   return finish(`Sent an immediate reminder to ${sent} recipient${sent === 1 ? "" : "s"}.`);
 }
 

@@ -13,4 +13,4 @@
 3. Import the repository in Vercel. Add every `.env.local` variable under Environment Variables, with a new `CRON_SECRET`.
 4. Set `NEXT_PUBLIC_SITE_URL` to your Vercel address, then redeploy.
 5. In Supabase, Authentication > URL Configuration: set Site URL to that address and add `https://your-app.vercel.app/**`.
-6. For other students: verify a domain in Resend, update `EMAIL_FROM`, and set Resend as custom SMTP in Supabase.
+6. Verify an email sender in Brevo and set the server-side `BREVO_API_KEY` and `EMAIL_FROM` values. Configure Brevo as Supabase's custom SMTP provider separately if you also want Supabase authentication emails delivered through Brevo.

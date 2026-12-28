@@ -15,7 +15,7 @@ update user\_roles set role = 'super\_admin'
 &#x20;   NEXT\_PUBLIC\_SUPABASE\_URL=
     NEXT\_PUBLIC\_SUPABASE\_ANON\_KEY=
     SUPABASE\_SERVICE\_ROLE\_KEY=   # server only
-    RESEND\_API\_KEY=              # server only
+    BREVO\_API\_KEY=               # server only
 
 `SUPABASE_SERVICE_ROLE_KEY` must be configured on the server for account deletion.
 
@@ -49,7 +49,7 @@ For a deployed app, replace the localhost URLs with the deployed `NEXT_PUBLIC_SI
 ## Reminders (phase 4)
 
 1. Run `supabase/migrations/005\_notifications.sql`.
-2. Add to `.env.local`: `SUPABASE\_SERVICE\_ROLE\_KEY` (secret key), `RESEND\_API\_KEY`, `EMAIL\_FROM=HiveFive <onboarding@resend.dev>`, and `CRON\_SECRET` (any long random text).
+2. Add to `.env.local`: `SUPABASE\_SERVICE\_ROLE\_KEY` (secret key), `BREVO\_API\_KEY`, `EMAIL\_FROM=HiveFive <no-reply@your-verified-domain.com>` (use a sender verified in Brevo), and `CRON\_SECRET` (any long random text).
 3. Restart, then trigger a run in PowerShell:
 `Invoke-RestMethod http://localhost:3000/api/cron/reminders -Headers @{Authorization="Bearer YOUR\_CRON\_SECRET"}`
 4. `vercel.json` runs it daily around 07:00 Sri Lanka time once deployed to Vercel.

@@ -1,4 +1,5 @@
 import { createClient } from "@supabase/supabase-js";
+import { sendTransactionalEmail } from "@/lib/email";
 
 export const maxDuration = 300;
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -24,15 +25,13 @@ export async function GET(req: Request) {
     const time = eventTime(r.at);
     let problem: string | null = null;
     try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json", "Idempotency-Key": r.log_id },
-        body: JSON.stringify({ from: process.env.EMAIL_FROM, to: r.email, subject: `HiveFive: ${r.title} (${left})`,
-          html: `<h2 style="color:#2b1d45">HiveFive</h2><h3>${esc(r.title)}</h3><p><b>${r.due}${time ? ` at ${time}` : ""} (Sri Lanka time). ${left}.</b></p>
+      await sendTransactionalEmail({
+        to: r.email,
+        subject: `HiveFive: ${r.title} (${left})`,
+        html: `<h2 style="color:#2b1d45">HiveFive</h2><h3>${esc(r.title)}</h3><p><b>${r.due}${time ? ` at ${time}` : ""} (Sri Lanka time). ${left}.</b></p>
 <p>${esc(r.description ?? "")}</p>${r.project ? `<p>Project: ${esc(r.project)}</p>` : ""}${r.venue ? `<p>Venue: ${esc(r.venue)}</p>` : ""}
-<p><a href="${link}" style="background:#fbbf24;color:#000;padding:10px 18px;border-radius:8px">View event</a></p><p>${link}</p>` }),
+<p><a href="${link}" style="background:#fbbf24;color:#000;padding:10px 18px;border-radius:8px">View event</a></p><p>${link}</p>`,
       });
-      if (!res.ok) problem = `${res.status} ${await res.text()}`.slice(0, 500);
     } catch (e) { problem = String(e); }
     await db.from("notification_logs").update({ delivery_status: problem ? "failed" : "sent",
       sent_at: problem ? null : new Date().toISOString(), error_message: problem }).eq("id", r.log_id);
