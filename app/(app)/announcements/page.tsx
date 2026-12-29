@@ -2,6 +2,7 @@ import Link from "next/link";
 import { FolderKanban, Megaphone, Send, Trash2, User } from "lucide-react";
 import { db } from "@/lib/supabase";
 import { announce, deleteAnnouncement } from "../extra-actions";
+import LinkifiedText from "../linkified-text";
 
 type AnnouncementRow = {
   id: string;
@@ -123,7 +124,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                     )}
                   </div>
                 </div>
-                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">{a.body}</p>
+                <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">
+                  <LinkifiedText text={a.body} />
+                </p>
                 <p className="flex items-center gap-1.5 text-xs text-[var(--muted)]">
                   <User size={12} />
                   <span>Posted by {authorName(a.author_id)}</span>

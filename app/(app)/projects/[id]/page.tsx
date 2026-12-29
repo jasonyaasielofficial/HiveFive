@@ -4,6 +4,7 @@ import { ArrowLeft, Calendar, Megaphone, Plus, Send, Trash2, Users } from "lucid
 import { db, getUser } from "@/lib/supabase";
 import { allEvents, when } from "@/lib/events";
 import { announce, deleteAnnouncement } from "../../extra-actions";
+import LinkifiedText from "../../linkified-text";
 import { deleteProject, deleteProjectEvent, membership } from "../actions";
 import ProjectForm from "../form";
 
@@ -71,7 +72,11 @@ export default async function Page({
           </div>
         </div>
 
-        {p.description && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{p.description}</p>}
+        {p.description && (
+          <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
+            <LinkifiedText text={p.description} />
+          </p>
+        )}
 
         <div className="flex flex-wrap gap-x-6 gap-y-2 border-t border-[var(--line)] pt-3 text-sm text-[var(--muted)]">
           {(p.start_date || p.end_date) && (
@@ -135,7 +140,9 @@ export default async function Page({
                       )}
                     </div>
                   </div>
-                  <p className="whitespace-pre-wrap text-sm text-[var(--fg)]/90">{a.body}</p>
+                  <p className="whitespace-pre-wrap text-sm text-[var(--fg)]/90">
+                    <LinkifiedText text={a.body} />
+                  </p>
                   <p className="text-xs text-[var(--muted)]">Posted by {a.author_id ? name(a.author_id) : "HiveFive Team"}</p>
                 </li>
               ))}

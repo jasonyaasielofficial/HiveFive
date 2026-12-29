@@ -1,6 +1,7 @@
 import { Bell, Check, CheckCheck, Trash2 } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
 import { deleteNotification, markNotificationRead, markRead, respondToInvite } from "./actions";
+import LinkifiedText from "../linkified-text";
 
 export default async function Page() {
   const [supabase, user] = await Promise.all([db(), getUser()]);
@@ -67,7 +68,9 @@ export default async function Page() {
                         </button>
                       </form>
                       {matchedAnn?.body && (
-                        <p className="whitespace-pre-wrap text-sm text-[var(--muted)]">{matchedAnn.body}</p>
+                        <p className="whitespace-pre-wrap text-sm text-[var(--muted)]">
+                          <LinkifiedText text={matchedAnn.body} />
+                        </p>
                       )}
                       <p className="text-xs text-[var(--muted)]">
                         {new Date(n.created_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}

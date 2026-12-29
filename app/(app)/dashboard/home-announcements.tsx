@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AlertTriangle, Check, FolderKanban, Megaphone, Trash2, User } from "lucide-react";
+import LinkifiedText from "../linkified-text";
 
 export type HomeAnnouncement = {
   id: string;
@@ -127,7 +128,9 @@ export default function HomeAnnouncements({
                       {isRead ? "Read" : "Unread"}
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">{a.body}</p>
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">
+                    <LinkifiedText text={a.body} />
+                  </p>
                   <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">
                     <span className="inline-flex items-center gap-1">
                       <User size={12} />

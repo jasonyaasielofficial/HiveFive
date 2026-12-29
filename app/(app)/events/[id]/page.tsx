@@ -16,6 +16,7 @@ import { db, getUser } from "@/lib/supabase";
 import { getEventById, today, when } from "@/lib/events";
 import { toggleMute } from "../../notifications/actions";
 import { attach, bookmark } from "../../extra-actions";
+import LinkifiedText from "../../linkified-text";
 import { changeEvent, register, sendImmediateReminder } from "../actions";
 
 export const maxDuration = 300;
@@ -138,7 +139,11 @@ export default async function Page({
             )}
           </div>
 
-          {e.description && <p className="whitespace-pre-wrap text-[15px] leading-relaxed">{e.description}</p>}
+          {e.description && (
+            <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
+              <LinkifiedText text={e.description} />
+            </p>
+          )}
 
           <div className="flex flex-wrap items-center gap-2.5 border-t border-[var(--line)] pt-4">
             {e.requires_registration && e.status === "published" && (

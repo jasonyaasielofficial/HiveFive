@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
 import { deleteNotification, markNotificationRead, markRead, respondToInvite } from "../notifications/actions";
+import LinkifiedText from "../linkified-text";
 import HomeAnnouncements from "./home-announcements";
 
 type Ev = {
@@ -446,7 +447,7 @@ export default async function Dashboard() {
                         <p className={`text-sm ${isRead ? "text-[var(--muted)]" : "font-semibold"}`}>{n.message}</p>
                         {matchedAnn?.body && (
                           <p className="line-clamp-2 whitespace-pre-wrap text-xs text-[var(--muted)]">
-                            {matchedAnn.body}
+                            <LinkifiedText text={matchedAnn.body} />
                           </p>
                         )}
                       </div>
