@@ -77,6 +77,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
   const path = usePathname();
   const [open, setOpen] = useState(false);
   const [isDark, setIsDark] = useState(false);
+  const [pendingPath, setPendingPath] = useState<string | null>(null);
 
   useEffect(() => {
     try {
@@ -89,7 +90,11 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
 
   useEffect(() => {
     setOpen(false);
+    setPendingPath(null);
   }, [path]);
+
+  const activePath = pendingPath ?? path;
+  const isNavigating = pendingPath !== null && pendingPath !== path;
 
   const toggleTheme = () => {
     const el = document.documentElement;
@@ -142,12 +147,17 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
               </p>
               <div className="space-y-0.5">
                 {group.items.map(([k, label, Icon]) => {
-                  const active = path.startsWith(`/${k}`);
+                  const target = `/${k}`;
+                  const active = activePath.startsWith(target);
                   return (
                     <Link
                       key={k}
-                      href={`/${k}`}
-                      onClick={() => setOpen(false)}
+                      href={target}
+                      prefetch={true}
+                      onClick={() => {
+                        setOpen(false);
+                        if (!path.startsWith(target)) setPendingPath(target);
+                      }}
                       className={`hf-nav-item relative ${active ? "active" : ""}`}
                     >
                       {active && (
@@ -206,8 +216,17 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
 
   return (
     <>
+      {isNavigating && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-[var(--soft)]"
+        >
+          <div className="hf-nav-progress h-full w-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)]" />
+        </div>
+      )}
+
       {/* Mobile sticky top bar */}
-      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line)] bg-[var(--card)]/95 px-4 backdrop-blur-md md:hidden">
+      <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line)] bg-[var(--card)] px-4 md:hidden">
         <Link href="/" aria-label="HiveFive home" className="font-display flex items-center gap-2 text-lg font-bold">
           <span className="hex h-5 w-6 bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]" />
           <span>HiveFive</span>

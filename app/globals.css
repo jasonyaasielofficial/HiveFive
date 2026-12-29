@@ -84,12 +84,26 @@ body {
   background-image:
     radial-gradient(48rem 32rem at 8% -4%, var(--glow-1), transparent 70%),
     radial-gradient(44rem 30rem at 95% 6%, var(--glow-2), transparent 70%);
-  background-attachment: fixed;
+  background-repeat: no-repeat;
   color: var(--fg);
   font-family: var(--font-sans);
   font-size: 14.5px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+:is(a, button, input, select, textarea, summary) {
+  touch-action: manipulation;
+}
+
+@keyframes hf-nav-progress {
+  0% { transform: translateX(-100%); }
+  50% { transform: translateX(-20%); }
+  100% { transform: translateX(0%); }
+}
+
+.hf-nav-progress {
+  animation: hf-nav-progress 1.2s cubic-bezier(0.2, 0, 0, 1) infinite;
 }
 
 .hex {
@@ -102,7 +116,7 @@ body {
     border: 1px solid var(--line);
     border-radius: 1rem;
     box-shadow: 0 2px 10px rgba(36, 29, 46, 0.04);
-    transition: border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    transition: border-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
   }
 
   .hf-input {
@@ -113,7 +127,7 @@ body {
     padding: 0.5rem 0.85rem;
     font-size: 0.875rem;
     color: var(--fg);
-    transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    transition: border-color 0.12s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.12s cubic-bezier(0.2, 0, 0, 1);
   }
 
   .hf-input:focus {
@@ -134,18 +148,16 @@ body {
     padding: 0.5rem 1rem;
     border-radius: 0.65rem;
     box-shadow: 0 3px 10px rgba(232, 84, 124, 0.2);
-    transition: filter 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    transition: filter 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
   }
 
   .hf-btn-primary:hover {
     filter: brightness(1.06);
-    box-shadow: 0 6px 18px rgba(232, 84, 124, 0.28);
     transform: translateY(-1px);
   }
 
   .hf-btn-primary:active {
-    box-shadow: none;
     transform: translateY(0) scale(0.98);
   }
 
@@ -161,19 +173,17 @@ body {
     font-size: 0.85rem;
     padding: 0.45rem 0.9rem;
     border-radius: 0.65rem;
-    transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), border-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
   }
 
   .hf-btn-secondary:hover {
     background: var(--card-muted);
     border-color: var(--accent);
-    box-shadow: 0 4px 12px rgba(36, 29, 46, 0.06);
     transform: translateY(-1px);
   }
 
   .hf-btn-secondary:active {
-    box-shadow: none;
     transform: translateY(0) scale(0.98);
   }
 
@@ -189,18 +199,16 @@ body {
     font-size: 0.85rem;
     padding: 0.45rem 0.9rem;
     border-radius: 0.65rem;
-    transition: background-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+    transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
   }
 
   .hf-btn-danger:hover {
     background: rgba(239, 68, 68, 0.18);
-    box-shadow: 0 4px 12px rgba(239, 68, 68, 0.12);
     transform: translateY(-1px);
   }
 
   .hf-btn-danger:active {
-    box-shadow: none;
     transform: translateY(0) scale(0.98);
   }
 
@@ -213,7 +221,7 @@ body {
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--muted);
-    transition: background-color 0.15s ease, color 0.15s ease;
+    transition: background-color 0.1s ease, color 0.1s ease;
     text-align: left;
     width: 100%;
     cursor: pointer;
