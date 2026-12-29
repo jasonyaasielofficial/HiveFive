@@ -86,7 +86,7 @@ export default async function Dashboard() {
     supabase.from("project_members").select("project_id").eq("status", "active"),
     supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
     supabase.from("notifications").select("id,type,message,link,created_at,read_at").order("created_at", { ascending: false }).limit(5),
-    supabase.from("announcements").select("id,title,body,created_at,author_id").order("created_at", { ascending: false }).limit(10),
+    supabase.from("announcements").select("id,title,body,created_at,author_id,project_id,projects(name)").order("created_at", { ascending: false }).limit(10),
     supabase.from("activity_logs").select("id,action,entity_id,actor_id,created_at").order("created_at", { ascending: false }).limit(5),
     supabase.from("member_directory").select("id,full_name"),
   ]);
@@ -127,12 +127,22 @@ export default async function Dashboard() {
     { label: "My Projects", value: projects.length, sub: "Active memberships", icon: FolderKanban },
   ];
 
-  const homeAnnouncements = (ann.data ?? []).map((a) => ({
+  const homeAnnouncements = ((ann.data ?? []) as unknown as {
+    id: string;
+    title: string;
+    body: string;
+    created_at: string;
+    author_id: string | null;
+    project_id: string | null;
+    projects: { name: string } | null;
+  }[]).map((a) => ({
     id: a.id,
     title: a.title,
     body: a.body,
     created_at: a.created_at,
     author_name: people.data?.find((p) => p.id === a.author_id)?.full_name || "HiveFive Team",
+    project_id: a.project_id,
+    project_name: a.projects?.name ?? null,
   }));
 
   return (

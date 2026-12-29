@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AlertTriangle, Check, Megaphone, Trash2, User } from "lucide-react";
+import { AlertTriangle, Check, FolderKanban, Megaphone, Trash2, User } from "lucide-react";
 
 export type HomeAnnouncement = {
   id: string;
@@ -10,6 +10,8 @@ export type HomeAnnouncement = {
   body: string;
   created_at: string;
   author_name: string;
+  project_id?: string | null;
+  project_name?: string | null;
 };
 
 type StoredState = {
@@ -101,6 +103,15 @@ export default function HomeAnnouncements({
                 <div className="min-w-0 flex-1 space-y-1.5">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold">{a.title}</h3>
+                    {a.project_id && a.project_name && (
+                      <Link
+                        href={`/projects/${a.project_id}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--card-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+                      >
+                        <FolderKanban size={11} className="text-[var(--accent)]" />
+                        {a.project_name}
+                      </Link>
+                    )}
                     {isImportant && (
                       <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                         Important

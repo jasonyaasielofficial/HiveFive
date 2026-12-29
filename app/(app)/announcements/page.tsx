@@ -1,15 +1,28 @@
-import { Megaphone, Send, Trash2, User } from "lucide-react";
+import Link from "next/link";
+import { FolderKanban, Megaphone, Send, Trash2, User } from "lucide-react";
 import { db } from "@/lib/supabase";
 import { announce, deleteAnnouncement } from "../extra-actions";
 
+type AnnouncementRow = {
+  id: string;
+  title: string;
+  body: string;
+  author_id: string | null;
+  project_id: string | null;
+  created_at: string;
+  projects: { name: string } | null;
+};
+
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const s = await db();
-  const [list, admin, people] = await Promise.all([
-    s.from("announcements").select("*").order("created_at", { ascending: false }),
+  const [list, admin, people, projects] = await Promise.all([
+    s.from("announcements").select("*, projects(name)").order("created_at", { ascending: false }),
     s.rpc("is_admin"),
     s.from("member_directory").select("id,full_name"),
+    s.from("projects").select("id,name").order("name"),
   ]);
   const { msg } = await searchParams;
+  const rows = (list.data ?? []) as unknown as AnnouncementRow[];
   const authorName = (id: string | null) =>
     people.data?.find((p) => p.id === id)?.full_name || "HiveFive Team";
 
@@ -29,6 +42,17 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       {admin.data && (
         <form action={announce} className="hf-card space-y-3 p-5">
           <h2 className="font-display text-base font-bold">Publish announcement</h2>
+          <label className="block space-y-1 text-xs font-medium text-[var(--muted)]">
+            <span>Audience</span>
+            <select name="project_id" aria-label="Target audience" className="hf-input">
+              <option value="">All members (Global)</option>
+              {(projects.data ?? []).map((p) => (
+                <option key={p.id} value={p.id}>
+                  Project: {p.name}
+                </option>
+              ))}
+            </select>
+          </label>
           <input className="hf-input" name="title" placeholder="Title" aria-label="Title" required />
           <textarea
             className="hf-input"
@@ -45,9 +69,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         </form>
       )}
 
-      {list.data?.length ? (
+      {rows.length ? (
         <div className="space-y-3">
-          {list.data.map((a) => {
+          {rows.map((a) => {
             const isImportant = /important|urgent|deadline|mandatory|exam/i.test(`${a.title} ${a.body}`);
             return (
               <article
@@ -58,6 +82,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                   <div className="flex flex-wrap items-center gap-2">
                     <Megaphone size={17} className="shrink-0 text-[var(--accent)]" />
                     <h2 className="font-display text-lg font-bold">{a.title}</h2>
+                    {a.project_id && a.projects?.name && (
+                      <Link
+                        href={`/projects/${a.project_id}`}
+                        className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--card-muted)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+                      >
+                        <FolderKanban size={11} className="text-[var(--accent)]" />
+                        {a.projects.name}
+                      </Link>
+                    )}
                     {isImportant && (
                       <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                         Important
@@ -76,7 +109,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
                         </summary>
                         <div className="hf-card absolute right-0 z-20 mt-1.5 w-52 space-y-2 p-3 shadow-lg">
                           <p className="text-xs text-[var(--muted)]">Delete this announcement permanently?</p>
-                          <form action={deleteAnnouncement.bind(null, a.id)}>
+                          <form action={deleteAnnouncement.bind(null, a.id, "/announcements")}>
                             <button type="submit" className="hf-btn-danger w-full py-1 text-xs">
                               Confirm delete
                             </button>

@@ -15,11 +15,15 @@ const text = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 
 export async function announce(f: FormData) {
   const { s, uid } = await ctx();
-  done("/announcements", (await s.from("announcements").insert({ title: text(f, "title"), body: text(f, "body"), author_id: uid })).error);
+  const projectId = text(f, "project_id") || null;
+  const rawRedirect = text(f, "redirect_to");
+  const back = rawRedirect.startsWith("/") ? rawRedirect : "/announcements";
+  done(back, (await s.from("announcements").insert({ title: text(f, "title"), body: text(f, "body"), author_id: uid, project_id: projectId })).error);
 }
-export async function deleteAnnouncement(id: string) {
+export async function deleteAnnouncement(id: string, redirectTo = "/announcements") {
   const { s } = await ctx();
-  done("/announcements", (await s.from("announcements").delete().eq("id", id)).error);
+  const back = redirectTo.startsWith("/") ? redirectTo : "/announcements";
+  done(back, (await s.from("announcements").delete().eq("id", id)).error);
 }
 export async function task(id: string | null, act: "add" | "done" | "delete", f: FormData) {
   const { s } = await ctx();

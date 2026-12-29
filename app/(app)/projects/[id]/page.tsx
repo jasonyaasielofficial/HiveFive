@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ArrowLeft, Calendar, Plus, Trash2, Users } from "lucide-react";
+import { ArrowLeft, Calendar, Megaphone, Plus, Send, Trash2, Users } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
 import { allEvents, when } from "@/lib/events";
+import { announce, deleteAnnouncement } from "../../extra-actions";
 import { deleteProject, deleteProjectEvent, membership } from "../actions";
 import ProjectForm from "../form";
 
@@ -15,12 +16,13 @@ export default async function Page({
 }) {
   const [{ id }, { msg }, supabase, user] = await Promise.all([params, searchParams, db(), getUser()]);
   const uid = user!.id;
-  const [{ data: p }, members, people, { data: admin }, events] = await Promise.all([
+  const [{ data: p }, members, people, { data: admin }, events, { data: projectAnnouncements }] = await Promise.all([
     supabase.from("projects").select("*").eq("id", id).single(),
     supabase.from("project_members").select("user_id,status").eq("project_id", id),
     supabase.from("member_directory").select("id,full_name").order("full_name"),
     supabase.rpc("is_admin"),
     allEvents(),
+    supabase.from("announcements").select("id,title,body,author_id,created_at").eq("project_id", id).order("created_at", { ascending: false }),
   ]);
   if (!p) notFound();
 
@@ -84,6 +86,65 @@ export default async function Page({
           )}
         </div>
       </section>
+
+      {(admin || me === "active") && (
+        <section className="hf-card space-y-4 p-5 sm:p-6">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+              <Megaphone size={18} className="text-[var(--accent)]" />
+              Project Announcements ({projectAnnouncements?.length ?? 0})
+            </h2>
+          </div>
+
+          {admin && (
+            <form action={announce} className="space-y-2.5 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3.5">
+              <input type="hidden" name="project_id" value={id} />
+              <input type="hidden" name="redirect_to" value={`/projects/${id}`} />
+              <p className="text-xs font-semibold text-[var(--muted)]">Post announcement to active members</p>
+              <input className="hf-input" name="title" placeholder="Announcement title" aria-label="Announcement title" required />
+              <textarea
+                className="hf-input"
+                name="body"
+                rows={2}
+                placeholder="Write a message for project members..."
+                aria-label="Announcement message"
+                required
+              />
+              <button type="submit" className="hf-btn-primary py-1.5 text-xs">
+                <Send size={13} />
+                Publish to project
+              </button>
+            </form>
+          )}
+
+          {projectAnnouncements?.length ? (
+            <ul className="divide-y divide-[var(--line)]">
+              {projectAnnouncements.map((a) => (
+                <li key={a.id} className="space-y-1.5 py-3 first:pt-0 last:pb-0">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <p className="font-semibold">{a.title}</p>
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs text-[var(--muted)]">{a.created_at.slice(0, 10)}</span>
+                      {admin && (
+                        <form action={deleteAnnouncement.bind(null, a.id, `/projects/${id}`)}>
+                          <button type="submit" className="hf-btn-danger py-0.5 text-xs" aria-label={`Delete ${a.title}`}>
+                            <Trash2 size={12} />
+                            Delete
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  </div>
+                  <p className="whitespace-pre-wrap text-sm text-[var(--fg)]/90">{a.body}</p>
+                  <p className="text-xs text-[var(--muted)]">Posted by {a.author_id ? name(a.author_id) : "HiveFive Team"}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="text-sm text-[var(--muted)]">No announcements for this project yet.</p>
+          )}
+        </section>
+      )}
 
       <section className="hf-card space-y-3 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">

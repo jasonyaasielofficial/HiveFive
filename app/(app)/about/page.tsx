@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { ArrowRight, Bell, CalendarDays, FolderKanban, Users } from "lucide-react";
 
-const coreTeam = [
-  "Jason Yaasiel",
-  "Titus Senthilkumaran",
-  "Janarthani Krishna",
-  "Akshitha Vengadesan",
-  "Leenus Flaming",
-] as const;
+const coreTeam: { name: string; linkedin?: string }[] = [
+  { name: "Jason Yaasiel", linkedin: "https://www.linkedin.com/in/jasonyaasiel" },
+  { name: "Titus Senthilkumaran", linkedin: "https://www.linkedin.com/in/titus-senthilkumaran/" },
+  { name: "Janarthani Krishna", linkedin: "https://www.linkedin.com/in/janarthani-krishna-b532293b9/" },
+  { name: "Akshitha Vengadesan", linkedin: "https://www.linkedin.com/in/akshitha-vengadesan-626531342/" },
+  { name: "Leenus Flaming" },
+];
 
 const features = [
   {
@@ -85,7 +85,7 @@ export default function AboutPage() {
           <p className="mt-1 text-sm text-[var(--muted)]">Meet the core team behind HiveFive.</p>
         </div>
         <ul className="grid gap-3 sm:grid-cols-2">
-          {coreTeam.map((name) => {
+          {coreTeam.map(({ name, linkedin }) => {
             const initials = name
               .split(" ")
               .filter(Boolean)
@@ -96,15 +96,31 @@ export default function AboutPage() {
             return (
               <li
                 key={name}
-                className="group flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/50 p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/40 hover:bg-[var(--card-muted)]"
+                className="group flex items-center justify-between gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/50 p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/40 hover:bg-[var(--card-muted)]"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--soft)] text-xs font-bold text-[var(--soft-fg)] transition duration-200 group-hover:scale-105">
-                  {initials}
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--soft)] text-xs font-bold text-[var(--soft-fg)] transition duration-200 group-hover:scale-105">
+                    {initials}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold">{name}</p>
+                    <p className="text-xs text-[var(--muted)]">Core Team Member</p>
+                  </div>
                 </div>
-                <div className="min-w-0">
-                  <p className="truncate font-semibold">{name}</p>
-                  <p className="text-xs text-[var(--muted)]">Core Team Member</p>
-                </div>
+                {linkedin && (
+                  <a
+                    href={linkedin}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`${name} on LinkedIn`}
+                    className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-[var(--line)] bg-[var(--card)] px-2.5 py-1 text-xs font-semibold text-[var(--fg)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  >
+                    <svg aria-hidden="true" viewBox="0 0 24 24" className="h-3.5 w-3.5 fill-current text-[#0A66C2]">
+                      <path d="M19 3a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h14m-.5 15.5v-5.3a3.26 3.26 0 0 0-3.26-3.26c-.85 0-1.84.52-2.28 1.3v-1.11h-2.79v8.37h2.79v-4.93c0-.77.62-1.4 1.39-1.4a1.4 1.4 0 0 1 1.4 1.4v4.93h2.75M6.88 8.56a1.68 1.68 0 0 0 1.68-1.68c0-.93-.75-1.69-1.68-1.69a1.69 1.69 0 0 0-1.69 1.69c0 .93.76 1.68 1.69 1.68m1.39 9.94v-8.37H5.5v8.37h2.77z" />
+                    </svg>
+                    LinkedIn
+                  </a>
+                )}
               </li>
             );
           })}
