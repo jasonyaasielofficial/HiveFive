@@ -6,7 +6,7 @@ const coreTeam: { name: string; linkedin?: string }[] = [
   { name: "Titus Senthilkumaran", linkedin: "https://www.linkedin.com/in/titus-senthilkumaran/" },
   { name: "Janarthani Krishna", linkedin: "https://www.linkedin.com/in/janarthani-krishna-b532293b9/" },
   { name: "Akshitha Vengadesan", linkedin: "https://www.linkedin.com/in/akshitha-vengadesan-626531342/" },
-  { name: "Leenus Flaming" },
+  { name: "Leenus Flaming", linkedin: "https://www.linkedin.com/in/leenus-flaming-6688ab344/" },
 ];
 
 const features = [
