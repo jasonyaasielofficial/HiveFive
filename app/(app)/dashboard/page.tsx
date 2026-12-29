@@ -91,7 +91,34 @@ export default async function Dashboard() {
     supabase.from("member_directory").select("id,full_name"),
   ]);
 
-  if (ev.error || mem.error || reg.error || note.error || ann.error) {
+  let annRows = (ann.data ?? []) as unknown as {
+    id: string;
+    title: string;
+    body: string;
+    created_at: string;
+    author_id: string | null;
+    project_id?: string | null;
+    projects?: { name: string } | null;
+  }[];
+
+  if (ann.error) {
+    const fallbackAnn = await supabase
+      .from("announcements")
+      .select("id,title,body,created_at,author_id")
+      .order("created_at", { ascending: false })
+      .limit(10);
+    if (!fallbackAnn.error) {
+      annRows = fallbackAnn.data ?? [];
+    } else {
+      return (
+        <div className="hf-card p-6" role="alert">
+          <p className="font-semibold text-red-500">Couldn’t load your dashboard. Refresh to try again.</p>
+        </div>
+      );
+    }
+  }
+
+  if (ev.error || mem.error || reg.error || note.error) {
     return (
       <div className="hf-card p-6" role="alert">
         <p className="font-semibold text-red-500">Couldn’t load your dashboard. Refresh to try again.</p>
@@ -127,21 +154,13 @@ export default async function Dashboard() {
     { label: "My Projects", value: projects.length, sub: "Active memberships", icon: FolderKanban },
   ];
 
-  const homeAnnouncements = ((ann.data ?? []) as unknown as {
-    id: string;
-    title: string;
-    body: string;
-    created_at: string;
-    author_id: string | null;
-    project_id: string | null;
-    projects: { name: string } | null;
-  }[]).map((a) => ({
+  const homeAnnouncements = annRows.map((a) => ({
     id: a.id,
     title: a.title,
     body: a.body,
     created_at: a.created_at,
     author_name: people.data?.find((p) => p.id === a.author_id)?.full_name || "HiveFive Team",
-    project_id: a.project_id,
+    project_id: a.project_id ?? null,
     project_name: a.projects?.name ?? null,
   }));
 
@@ -408,7 +427,7 @@ export default async function Dashboard() {
             {note.data.length ? (
               <ul className="mt-3 divide-y divide-[var(--line)]">
                 {note.data.map((n) => {
-                  const matchedAnn = n.type === "announcement" ? ann.data?.find((a) => a.title === n.message) : undefined;
+                  const matchedAnn = n.type === "announcement" ? annRows.find((a) => a.title === n.message) : undefined;
                   const isRead = !!n.read_at;
                   const inviteProjectId =
                     n.type === "membership" && n.link?.startsWith("/projects/")

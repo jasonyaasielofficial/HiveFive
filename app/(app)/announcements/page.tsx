@@ -22,7 +22,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
     s.from("projects").select("id,name").order("name"),
   ]);
   const { msg } = await searchParams;
-  const rows = (list.data ?? []) as unknown as AnnouncementRow[];
+  let rows = (list.data ?? []) as unknown as AnnouncementRow[];
+  if (list.error) {
+    const fallback = await s.from("announcements").select("*").order("created_at", { ascending: false });
+    rows = (fallback.data ?? []) as unknown as AnnouncementRow[];
+  }
   const authorName = (id: string | null) =>
     people.data?.find((p) => p.id === id)?.full_name || "HiveFive Team";
 
