@@ -57,7 +57,7 @@ export default function EventsList({ items }: { items: EventItem[] }) {
           <li key={e.id} className="min-w-0">
             <Link
               href={`/events/${e.id}`}
-              className={`hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 hover:border-[#ffb000]/60 ${
+              className={`hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 hover:border-[var(--accent)]/60 ${
                 layout === "list" ? "sm:items-center" : ""
               }`}
             >
@@ -73,12 +73,12 @@ export default function EventsList({ items }: { items: EventItem[] }) {
                     </span>
                   )}
                   {e.status !== "published" && (
-                    <span className="rounded-full bg-[#ffb000]/20 px-2 py-0.5 text-xs font-semibold capitalize text-[var(--soft-fg)]">
+                    <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-xs font-semibold capitalize text-[var(--soft-fg)]">
                       {e.status}
                     </span>
                   )}
                 </div>
-                <h2 className="font-semibold leading-snug group-hover:text-[#ffb000]">{e.title}</h2>
+                <h2 className="font-semibold leading-snug group-hover:text-[var(--accent)]">{e.title}</h2>
                 <p className="text-sm text-[var(--muted)]">{e.whenText}</p>
                 {e.venue && <p className="truncate text-xs text-[var(--muted)]">{e.venue}</p>}
               </div>

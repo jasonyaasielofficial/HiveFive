@@ -26,7 +26,7 @@ export default async function Page({
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <div className="mb-3 flex items-center gap-2.5">
-            <span className="hex h-8 w-9 bg-amber-400" />
+            <span className="hex h-8 w-9 bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]" />
             <span className="font-display text-2xl font-bold tracking-tight">HiveFive</span>
           </div>
           <h1 className="font-display text-2xl font-bold sm:text-3xl">{title}</h1>
@@ -35,7 +35,7 @@ export default async function Page({
 
         <div className="hf-card p-6 sm:p-8">
           {msg && (
-            <p role="status" className="mb-4 rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
+            <p role="status" className="mb-4 rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
               {msg}
             </p>
           )}

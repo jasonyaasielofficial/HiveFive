@@ -26,7 +26,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       </header>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
+        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
           {msg}
         </p>
       )}
@@ -39,12 +39,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
               <li key={p.id} className="min-w-0">
                 <Link
                   href={`/projects/${p.id}`}
-                  className="hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 transition hover:border-amber-400/60"
+                  className="hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 transition hover:border-[var(--accent)]/60"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
-                      <FolderKanban size={16} className="shrink-0 text-amber-500" />
-                      <h2 className="font-semibold group-hover:text-amber-600 dark:group-hover:text-amber-400">{p.name}</h2>
+                      <FolderKanban size={16} className="shrink-0 text-[var(--accent)]" />
+                      <h2 className="font-semibold group-hover:text-[var(--accent)]">{p.name}</h2>
                       {st && (
                         <span className="rounded-full bg-[var(--soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--soft-fg)]">
                           {label[st]}

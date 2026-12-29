@@ -47,7 +47,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       </header>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
+        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
           {msg}
         </p>
       )}
@@ -57,7 +57,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           <div key={label} className="hf-card p-4">
             <div className="flex items-center justify-between text-[var(--muted)]">
               <span className="text-xs font-medium sm:text-sm">{label}</span>
-              <Icon size={16} className="text-amber-500" />
+              <Icon size={16} className="text-[var(--accent)]" />
             </div>
             <p className="font-display mt-2 text-2xl font-bold sm:text-3xl">{value}</p>
           </div>

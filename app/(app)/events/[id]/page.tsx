@@ -77,7 +77,7 @@ export default async function Page({
       </div>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
+        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
           {msg}
         </p>
       )}
@@ -97,7 +97,7 @@ export default async function Page({
               </span>
             )}
             {e.status !== "published" && (
-              <span className="rounded-full bg-amber-400/20 px-3 py-1 text-xs font-semibold capitalize text-[var(--soft-fg)]">
+              <span className="rounded-full bg-[var(--soft)] px-3 py-1 text-xs font-semibold capitalize text-[var(--soft-fg)]">
                 {e.status}
               </span>
             )}
@@ -112,7 +112,7 @@ export default async function Page({
 
           <div className="grid gap-3 rounded-xl bg-[var(--card-muted)] p-4 text-sm sm:grid-cols-2">
             <div className="flex items-start gap-2.5">
-              <Clock size={17} className="mt-0.5 shrink-0 text-amber-500" />
+              <Clock size={17} className="mt-0.5 shrink-0 text-[var(--accent)]" />
               <div>
                 <p className="text-xs font-medium text-[var(--muted)]">Date & time</p>
                 <p className="font-semibold">{when(e)}</p>
@@ -120,7 +120,7 @@ export default async function Page({
             </div>
             {e.venue && (
               <div className="flex items-start gap-2.5">
-                <MapPin size={17} className="mt-0.5 shrink-0 text-amber-500" />
+                <MapPin size={17} className="mt-0.5 shrink-0 text-[var(--accent)]" />
                 <div>
                   <p className="text-xs font-medium text-[var(--muted)]">Venue</p>
                   <p className="font-semibold">{e.venue}</p>
@@ -129,7 +129,7 @@ export default async function Page({
             )}
             {e.organizer && (
               <div className="flex items-start gap-2.5">
-                <Users size={17} className="mt-0.5 shrink-0 text-amber-500" />
+                <Users size={17} className="mt-0.5 shrink-0 text-[var(--accent)]" />
                 <div>
                   <p className="text-xs font-medium text-[var(--muted)]">Organizer</p>
                   <p className="font-semibold">{e.organizer}</p>
@@ -150,7 +150,7 @@ export default async function Page({
             )}
             <form action={bookmark.bind(null, id, !marked)}>
               <button className="hf-btn-secondary">
-                <Bookmark size={15} className={marked ? "fill-amber-400 text-amber-500" : ""} />
+                <Bookmark size={15} className={marked ? "fill-[var(--accent)] text-[var(--accent)]" : ""} />
                 {marked ? "Bookmarked" : "Bookmark"}
               </button>
             </form>
@@ -192,7 +192,7 @@ export default async function Page({
       {(links.length > 0 || admin || e.created_by === uid) && (
         <section className="hf-card space-y-4 p-5 sm:p-6">
           <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-            <Paperclip size={18} className="text-amber-500" />
+            <Paperclip size={18} className="text-[var(--accent)]" />
             Attachments
           </h2>
           {links.length > 0 ? (
@@ -203,7 +203,7 @@ export default async function Page({
                     className="inline-flex items-center gap-2 rounded-lg border border-[var(--line)] px-3 py-2 text-sm font-medium transition hover:bg-[var(--card-muted)]"
                     href={f.url}
                   >
-                    <FileText size={15} className="text-amber-500" />
+                    <FileText size={15} className="text-[var(--accent)]" />
                     {f.file_name}
                   </a>
                 </li>

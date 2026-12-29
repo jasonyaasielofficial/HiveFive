@@ -51,14 +51,14 @@ export default async function Page() {
               <li
                 key={n.id}
                 className={`hf-card p-4 transition ${
-                  isRead ? "opacity-80" : "border-[#ffb000]/50 bg-[#ffb000]/[0.04]"
+                  isRead ? "opacity-80" : "border-[var(--accent)]/50 bg-[var(--soft)]/40"
                 }`}
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
                   <div className="flex min-w-0 flex-1 items-start gap-3">
                     <Bell
                       size={16}
-                      className={`mt-1 shrink-0 ${isRead ? "text-[var(--muted)]" : "text-[#ffb000]"}`}
+                      className={`mt-1 shrink-0 ${isRead ? "text-[var(--muted)]" : "text-[var(--accent)]"}`}
                     />
                     <div className="min-w-0 flex-1 space-y-1">
                       <form action={markRead.bind(null, n.id, n.link)}>

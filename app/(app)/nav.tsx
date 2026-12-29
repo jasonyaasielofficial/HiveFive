@@ -114,7 +114,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
     <div className="flex h-full flex-col">
       <div className="flex items-center justify-between border-b border-[var(--line)] px-4 py-3.5">
         <Link href="/" aria-label="HiveFive home" className="group flex items-center gap-2.5">
-          <span className="hex h-6 w-7 shrink-0 bg-[#ffb000] transition group-hover:scale-105" />
+          <span className="hex h-6 w-7 shrink-0 bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)] transition group-hover:scale-105" />
           <div>
             <span className="font-display block text-lg font-bold leading-none tracking-tight">HiveFive</span>
             <span className="mt-0.5 block text-[10px] font-medium tracking-wide text-[var(--muted)]">
@@ -153,7 +153,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
                       {active && (
                         <span
                           aria-hidden="true"
-                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#ffb000]"
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[var(--accent)]"
                         />
                       )}
                       <Icon size={16} className="shrink-0" />
@@ -173,7 +173,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
 
       <div className="mt-auto space-y-2 border-t border-[var(--line)] p-3">
         <button type="button" onClick={toggleTheme} className="hf-nav-item">
-          {isDark ? <Sun size={16} className="shrink-0 text-[#ffb000]" /> : <Moon size={16} className="shrink-0" />}
+          {isDark ? <Sun size={16} className="shrink-0 text-[var(--accent)]" /> : <Moon size={16} className="shrink-0" />}
           <span>{isDark ? "Light theme" : "Dark theme"}</span>
         </button>
 
@@ -181,7 +181,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
           {avatarUrl ? (
             <img src={avatarUrl} alt="" className="h-8 w-8 shrink-0 rounded-full object-cover" />
           ) : (
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#ffb000]/20 text-xs font-bold text-[#ffb000]">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--soft)] text-xs font-bold text-[var(--soft-fg)]">
               {initials}
             </div>
           )}
@@ -209,7 +209,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
       {/* Mobile sticky top bar */}
       <header className="sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line)] bg-[var(--card)]/95 px-4 backdrop-blur-md md:hidden">
         <Link href="/" aria-label="HiveFive home" className="font-display flex items-center gap-2 text-lg font-bold">
-          <span className="hex h-5 w-6 bg-[#ffb000]" />
+          <span className="hex h-5 w-6 bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]" />
           <span>HiveFive</span>
         </Link>
         <div className="flex items-center gap-1">

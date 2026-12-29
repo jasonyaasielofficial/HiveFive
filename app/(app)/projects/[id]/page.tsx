@@ -47,7 +47,7 @@ export default async function Page({
       </div>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
+        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
           {msg}
         </p>
       )}
@@ -88,7 +88,7 @@ export default async function Page({
       <section className="hf-card space-y-3 p-5 sm:p-6">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-            <Calendar size={18} className="text-amber-500" />
+            <Calendar size={18} className="text-[var(--accent)]" />
             Events ({projectEvents.length})
           </h2>
           {canCreateEvent && (
@@ -103,7 +103,7 @@ export default async function Page({
             {projectEvents.map((e) => (
               <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0">
-                  <Link href={`/events/${e.id}`} className="font-medium hover:text-[#ffb000] hover:underline">
+                  <Link href={`/events/${e.id}`} className="font-medium hover:text-[var(--accent)] hover:underline">
                     {e.title}
                   </Link>
                   <p className="text-xs text-[var(--muted)]">{when(e)}</p>
@@ -134,7 +134,7 @@ export default async function Page({
 
       <section className="hf-card space-y-4 p-5 sm:p-6">
         <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-          <Users size={18} className="text-amber-500" />
+          <Users size={18} className="text-[var(--accent)]" />
           Members ({all.length})
         </h2>
         {all.length ? (

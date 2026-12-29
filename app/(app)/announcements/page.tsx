@@ -21,7 +21,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       </header>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-[#ffb000]/40 bg-[#ffb000]/15 px-4 py-3 text-sm font-medium">
+        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
           {msg}
         </p>
       )}
@@ -52,14 +52,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
             return (
               <article
                 key={a.id}
-                className={`hf-card space-y-2.5 p-5 ${isImportant ? "border-[#ffb000]/50 bg-[#ffb000]/[0.04]" : ""}`}
+                className={`hf-card space-y-2.5 p-5 ${isImportant ? "border-[var(--accent)]/50 bg-[var(--soft)]/40" : ""}`}
               >
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div className="flex flex-wrap items-center gap-2">
-                    <Megaphone size={17} className="shrink-0 text-[#ffb000]" />
+                    <Megaphone size={17} className="shrink-0 text-[var(--accent)]" />
                     <h2 className="font-display text-lg font-bold">{a.title}</h2>
                     {isImportant && (
-                      <span className="rounded-full bg-[#ffb000]/20 px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                      <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                         Important
                       </span>
                     )}

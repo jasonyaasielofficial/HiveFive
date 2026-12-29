@@ -9,18 +9,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const { msg } = await searchParams;
   const box = (name: string, label: string, on: boolean, value?: number) =>
     <label key={label} className="flex items-center gap-3 rounded-lg px-3 py-2.5 hover:bg-black/5 dark:hover:bg-white/5">
-      <input className="h-4 w-4 accent-amber-500" type="checkbox" name={name} value={value} defaultChecked={on} />
+      <input className="h-4 w-4 accent-[var(--accent)]" type="checkbox" name={name} value={value} defaultChecked={on} />
       <span>{label}</span>
     </label>;
   return (
     <div className="max-w-3xl space-y-8">
       <header className="space-y-2">
-        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-amber-700 dark:text-amber-300">Your account</p>
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-[var(--soft-fg)]">Your account</p>
         <h1 className="font-display text-3xl font-bold">Settings</h1>
         <p className="max-w-2xl opacity-70">Manage the updates you receive and your account preferences.</p>
       </header>
 
-      {msg && <p className="rounded-lg border border-current/10 bg-amber-400/10 px-4 py-3" role="status">{msg}</p>}
+      {msg && <p className="rounded-lg border border-[var(--accent)]/30 bg-[var(--soft)] px-4 py-3 text-[var(--soft-fg)]" role="status">{msg}</p>}
 
       <form action={savePreferences} className="overflow-hidden rounded-2xl border border-current/10 bg-white/70 shadow-sm dark:bg-white/[0.03]">
         <div className="border-b border-current/10 px-5 py-4 sm:px-6">
@@ -29,7 +29,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         </div>
         <div className="space-y-1 p-3 sm:p-4">
           {box("email_reminders", "Email reminders", p?.email_reminders)}
-          <fieldset className="ml-7 border-l-2 border-amber-400/50 pl-3">
+          <fieldset className="ml-7 border-l-2 border-[var(--accent)]/50 pl-3">
             <legend className="px-2 text-sm font-medium opacity-70">Remind me</legend>
             {[[2, "2 days before"], [1, "1 day before"], [0, "On the day"]].map(([v, l]) =>
               box("days", l as string, p?.reminder_days.includes(v), v as number))}
@@ -38,7 +38,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           {box("announcements", "General announcements", p?.announcements)}
         </div>
         <div className="border-t border-current/10 px-5 py-4 sm:px-6">
-          <button className="rounded-lg bg-amber-400 px-4 py-2.5 font-semibold text-black shadow-sm">Save preferences</button>
+          <button className="hf-btn-primary px-4 py-2.5">Save preferences</button>
         </div>
       </form>
 

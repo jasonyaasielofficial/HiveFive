@@ -36,7 +36,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       </header>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium">
+        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
           {msg}
         </p>
       )}
@@ -45,7 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
         {p?.avatar_url ? (
           <img src={p.avatar_url} alt="Your profile picture" className="h-16 w-16 rounded-full object-cover" />
         ) : (
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-amber-400/20 text-lg font-bold text-amber-600 dark:text-amber-300">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--soft)] text-lg font-bold text-[var(--soft-fg)]">
             {initials}
           </div>
         )}
@@ -86,14 +86,14 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
 
       <section className="hf-card space-y-3 p-5 sm:p-6">
         <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-          <Calendar size={18} className="text-amber-500" />
+          <Calendar size={18} className="text-[var(--accent)]" />
           Events I created ({myEvents.length})
         </h2>
         {myEvents.length ? (
           <ul className="divide-y divide-[var(--line)]">
             {myEvents.map((e) => (
               <li key={e.id} className="py-2.5 first:pt-0 last:pb-0">
-                <Link className="font-medium hover:text-amber-600 hover:underline dark:hover:text-amber-400" href={`/events/${e.id}`}>
+                <Link className="font-medium hover:text-[var(--accent)] hover:underline" href={`/events/${e.id}`}>
                   {e.title}
                 </Link>
               </li>

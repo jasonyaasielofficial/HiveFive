@@ -27,12 +27,12 @@ export default async function Page() {
               <li key={e.id}>
                 <Link
                   href={`/events/${e.id}`}
-                  className="hf-card group flex items-center justify-between gap-3 p-4 transition hover:border-amber-400/60"
+                  className="hf-card group flex items-center justify-between gap-3 p-4 transition hover:border-[var(--accent)]/60"
                 >
                   <div className="min-w-0 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <Ticket size={16} className="shrink-0 text-amber-500" />
-                      <h2 className="font-semibold group-hover:text-amber-600 dark:group-hover:text-amber-400">{e.title}</h2>
+                      <Ticket size={16} className="shrink-0 text-[var(--accent)]" />
+                      <h2 className="font-semibold group-hover:text-[var(--accent)]">{e.title}</h2>
                       <span
                         className={`rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize ${
                           st === "registered"

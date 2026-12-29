@@ -30,14 +30,14 @@ const features = [
 export default function AboutPage() {
   return (
     <div className="mx-auto max-w-4xl space-y-6 sm:space-y-8">
-      <header className="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-gradient-to-br from-amber-400/15 via-[var(--card)] to-[var(--card-muted)] p-6 shadow-sm sm:p-9">
+      <header className="relative overflow-hidden rounded-2xl border border-[var(--line)] bg-gradient-to-br from-[var(--soft)] via-[var(--card)] to-[var(--card-muted)] p-6 shadow-sm sm:p-9">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-10 -top-12 h-48 w-48 rounded-full bg-amber-400/15 blur-3xl"
+          className="pointer-events-none absolute -right-10 -top-12 h-48 w-48 rounded-full bg-[var(--soft)] blur-3xl"
         />
         <div className="relative max-w-2xl">
-          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-amber-500/20 bg-amber-400/10 px-3 py-1 text-xs font-semibold text-[var(--soft-fg)]">
-            <span className="hex h-3 w-3 bg-amber-400" />
+          <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/25 bg-[var(--soft)] px-3 py-1 text-xs font-semibold text-[var(--soft-fg)]">
+            <span className="hex h-3 w-3 bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]" />
             Everything happening. Everyone connected.
           </span>
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">
@@ -64,9 +64,9 @@ export default function AboutPage() {
           {features.map(({ icon: Icon, title, description }) => (
             <article
               key={title}
-              className="hf-card group p-5 transition duration-200 hover:-translate-y-1 hover:border-amber-400/50 hover:shadow-lg hover:shadow-amber-500/5"
+              className="hf-card group p-5 transition duration-200 hover:-translate-y-1 hover:border-[var(--accent)]/50 hover:shadow-lg"
             >
-              <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-amber-400/15 text-amber-600 transition duration-200 group-hover:scale-105 dark:text-amber-300">
+              <span className="mb-4 inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[var(--soft)] text-[var(--soft-fg)] transition duration-200 group-hover:scale-105">
                 <Icon size={20} aria-hidden="true" />
               </span>
               <h3 className="font-display font-bold">{title}</h3>
@@ -79,7 +79,7 @@ export default function AboutPage() {
       <section className="hf-card space-y-5 p-5 sm:p-6">
         <div>
           <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-            <Users size={18} className="text-amber-500" aria-hidden="true" />
+            <Users size={18} className="text-[var(--accent)]" aria-hidden="true" />
             Built by our community
           </h2>
           <p className="mt-1 text-sm text-[var(--muted)]">Meet the core team behind HiveFive.</p>
@@ -96,9 +96,9 @@ export default function AboutPage() {
             return (
               <li
                 key={name}
-                className="group flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/50 p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-amber-400/40 hover:bg-[var(--card-muted)]"
+                className="group flex items-center gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/50 p-3.5 transition duration-200 hover:-translate-y-0.5 hover:border-[var(--accent)]/40 hover:bg-[var(--card-muted)]"
               >
-                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-amber-400/20 text-xs font-bold text-amber-600 transition duration-200 group-hover:scale-105 dark:text-amber-300">
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--soft)] text-xs font-bold text-[var(--soft-fg)] transition duration-200 group-hover:scale-105">
                   {initials}
                 </div>
                 <div className="min-w-0">

@@ -44,7 +44,7 @@ export default async function EventForm({ event, msg, projectId }: { event?: Ev;
 
       <form action={saveEvent.bind(null, event?.id ?? null)} className="hf-card grid gap-4 p-5 sm:grid-cols-2 sm:p-6">
         {msg && (
-          <p role="alert" className="rounded-xl border border-amber-400/40 bg-amber-400/15 px-4 py-3 text-sm font-medium sm:col-span-2">
+          <p role="alert" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)] sm:col-span-2">
             {msg}
           </p>
         )}
@@ -115,7 +115,7 @@ export default async function EventForm({ event, msg, projectId }: { event?: Ev;
               type="checkbox"
               name="requires_registration"
               defaultChecked={event?.requires_registration}
-              className="h-4 w-4 accent-amber-500"
+              className="h-4 w-4 accent-[var(--accent)]"
             />
             <span>Requires registration</span>
           </label>
@@ -125,7 +125,7 @@ export default async function EventForm({ event, msg, projectId }: { event?: Ev;
                 type="checkbox"
                 name="everyone"
                 defaultChecked={aud.data?.some((a) => a.kind === "everyone")}
-                className="h-4 w-4 accent-amber-500"
+                className="h-4 w-4 accent-[var(--accent)]"
               />
               <span>Remind everyone</span>
             </label>

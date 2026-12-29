@@ -20,12 +20,12 @@ export default async function Page() {
             <li key={e.id}>
               <Link
                 href={`/events/${e.id}`}
-                className="hf-card group flex items-center justify-between gap-3 p-4 transition hover:border-amber-400/60"
+                className="hf-card group flex items-center justify-between gap-3 p-4 transition hover:border-[var(--accent)]/60"
               >
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
-                    <Bookmark size={16} className="shrink-0 fill-amber-400 text-amber-500" />
-                    <h2 className="font-semibold group-hover:text-amber-600 dark:group-hover:text-amber-400">{e.title}</h2>
+                    <Bookmark size={16} className="shrink-0 fill-[var(--accent)] text-[var(--accent)]" />
+                    <h2 className="font-semibold group-hover:text-[var(--accent)]">{e.title}</h2>
                   </div>
                   <p className="text-sm text-[var(--muted)]">{when(e)}</p>
                 </div>

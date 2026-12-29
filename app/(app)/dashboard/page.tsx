@@ -51,7 +51,7 @@ function getUrgency(daysLeft: number) {
   if (daysLeft === 1)
     return { label: "Urgent · 1d left", badge: "bg-orange-500/15 text-orange-500", bar: "bg-orange-500 w-4/5", hex: "bg-orange-500 text-white" };
   if (daysLeft === 2)
-    return { label: "Important · 2d left", badge: "bg-[#ffb000]/20 text-[var(--soft-fg)]", bar: "bg-[#ffb000] w-3/5", hex: "bg-[#ffb000] text-[#101116]" };
+    return { label: "Important · 2d left", badge: "bg-[var(--soft)] text-[var(--soft-fg)]", bar: "bg-[var(--accent)] w-3/5", hex: "bg-[var(--accent)] text-[var(--accent-fg)]" };
   if (daysLeft <= 7)
     return { label: `Upcoming · ${daysLeft}d left`, badge: "bg-blue-500/15 text-blue-500", bar: "bg-blue-500 w-2/5", hex: "bg-blue-500/20 text-blue-500" };
   return { label: `Normal · ${daysLeft}d left`, badge: "bg-[var(--card-muted)] text-[var(--muted)]", bar: "bg-[var(--muted)]/40 w-1/5", hex: "bg-[var(--card-muted)] text-[var(--fg)]" };
@@ -163,10 +163,10 @@ export default async function Dashboard() {
 
       <section aria-label="Overview statistics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         {stats.map(({ label, value, sub, icon: Icon }) => (
-          <div key={label} className="hf-card flex flex-col justify-between p-4 hover:border-[#ffb000]/40">
+          <div key={label} className="hf-card flex flex-col justify-between p-4 hover:border-[var(--accent)]/40">
             <div className="flex items-center justify-between gap-2 text-[var(--muted)]">
               <span className="truncate text-xs font-medium">{label}</span>
-              <span className="rounded-md bg-[#ffb000]/15 p-1.5 text-[#ffb000]">
+              <span className="rounded-md bg-[var(--soft)] p-1.5 text-[var(--accent)]">
                 <Icon size={14} />
               </span>
             </div>
@@ -186,7 +186,7 @@ export default async function Dashboard() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold">Upcoming Deadlines</h2>
-              <Link href="/events?show=deadlines" className="text-xs font-medium text-[#ffb000] hover:underline">
+              <Link href="/events?show=deadlines" className="text-xs font-medium text-[var(--accent)] hover:underline">
                 View all
               </Link>
             </div>
@@ -200,7 +200,7 @@ export default async function Dashboard() {
                     <li key={e.id}>
                       <Link
                         href={`/events/${e.id}`}
-                        className="hf-card group block space-y-2.5 p-4 hover:border-[#ffb000]/50"
+                        className="hf-card group block space-y-2.5 p-4 hover:border-[var(--accent)]/50"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1">
@@ -218,7 +218,7 @@ export default async function Dashboard() {
                                 </span>
                               )}
                             </div>
-                            <p className="font-semibold group-hover:text-[#ffb000]">{e.title}</p>
+                            <p className="font-semibold group-hover:text-[var(--accent)]">{e.title}</p>
                             <p className="text-xs text-[var(--muted)]">
                               Start: {e.start_date} · Deadline: <strong className="text-[var(--fg)]">{deadlineDate}</strong>
                             </p>
@@ -246,7 +246,7 @@ export default async function Dashboard() {
           <section className="space-y-3">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-lg font-bold">Upcoming Events</h2>
-              <Link href="/events" className="text-xs font-medium text-[#ffb000] hover:underline">
+              <Link href="/events" className="text-xs font-medium text-[var(--accent)] hover:underline">
                 Browse all
               </Link>
             </div>
@@ -260,7 +260,7 @@ export default async function Dashboard() {
                     <li key={e.id}>
                       <Link
                         href={`/events/${e.id}`}
-                        className="hf-card group flex items-start gap-3.5 p-3.5 hover:border-[#ffb000]/50 sm:p-4"
+                        className="hf-card group flex items-start gap-3.5 p-3.5 hover:border-[var(--accent)]/50 sm:p-4"
                       >
                         <span
                           className={`hex grid h-11 w-13 shrink-0 place-items-center text-xs font-bold ${urg.hex}`}
@@ -269,7 +269,7 @@ export default async function Dashboard() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold group-hover:text-[#ffb000]">{e.title}</p>
+                            <p className="font-semibold group-hover:text-[var(--accent)]">{e.title}</p>
                             {badge && (
                               <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                                 {badge}
@@ -315,7 +315,7 @@ export default async function Dashboard() {
           <section className="hf-card p-5">
             <div className="flex items-center justify-between">
               <h2 className="font-display text-base font-bold">My Projects</h2>
-              <Link href="/projects" className="text-xs font-medium text-[#ffb000] hover:underline">
+              <Link href="/projects" className="text-xs font-medium text-[var(--accent)] hover:underline">
                 Manage
               </Link>
             </div>
@@ -330,11 +330,11 @@ export default async function Dashboard() {
                     <li key={p.project_id}>
                       <Link
                         href={`/projects/${p.project_id}`}
-                        className="block rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/40 p-3 transition hover:border-[#ffb000]/50"
+                        className="block rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/40 p-3 transition hover:border-[var(--accent)]/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 font-semibold">
-                            <FolderKanban size={15} className="shrink-0 text-[#ffb000]" />
+                            <FolderKanban size={15} className="shrink-0 text-[var(--accent)]" />
                             <span className="truncate">{p.projects.name}</span>
                           </span>
                           <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold capitalize text-emerald-600 dark:text-emerald-400">
@@ -374,7 +374,7 @@ export default async function Dashboard() {
           <section className="hf-card p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display flex items-center gap-2 text-base font-bold">
-                <Bell size={16} className="text-[#ffb000]" />
+                <Bell size={16} className="text-[var(--accent)]" />
                 Notifications
               </h2>
               <div className="flex items-center gap-2">
@@ -390,7 +390,7 @@ export default async function Dashboard() {
                     </button>
                   </form>
                 )}
-                <Link href="/notifications" className="text-xs font-medium text-[#ffb000] hover:underline">
+                <Link href="/notifications" className="text-xs font-medium text-[var(--accent)] hover:underline">
                   View all
                 </Link>
               </div>
@@ -474,7 +474,7 @@ export default async function Dashboard() {
           {/* Recent Activity */}
           <section className="hf-card p-5">
             <h2 className="font-display flex items-center gap-2 text-base font-bold">
-              <Activity size={16} className="text-[#ffb000]" />
+              <Activity size={16} className="text-[var(--accent)]" />
               Recent Activity
             </h2>
             {logs.data?.length ? (

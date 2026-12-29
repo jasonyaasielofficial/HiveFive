@@ -74,10 +74,10 @@ export default function HomeAnnouncements({
     <section aria-label="Important Announcements" className="space-y-3">
       <div className="flex items-center justify-between">
         <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-          <Megaphone size={17} className="text-[#ffb000]" />
+          <Megaphone size={17} className="text-[var(--accent)]" />
           Announcements
         </h2>
-        <Link href="/announcements" className="text-xs font-medium text-[#ffb000] hover:underline">
+        <Link href="/announcements" className="text-xs font-medium text-[var(--accent)] hover:underline">
           View all
         </Link>
       </div>
@@ -93,7 +93,7 @@ export default function HomeAnnouncements({
                 isRead
                   ? "opacity-80"
                   : isImportant
-                    ? "border-[#ffb000]/60 bg-[#ffb000]/[0.05]"
+                    ? "border-[var(--accent)]/60 bg-[var(--soft)]"
                     : "border-[var(--line)]"
               }`}
             >
@@ -102,7 +102,7 @@ export default function HomeAnnouncements({
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold">{a.title}</h3>
                     {isImportant && (
-                      <span className="rounded-full bg-[#ffb000]/20 px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                      <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                         Important
                       </span>
                     )}

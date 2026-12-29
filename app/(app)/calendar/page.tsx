@@ -138,7 +138,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                 href={url({ filter: v })}
                 className={`rounded-full px-3 py-1 text-xs font-medium transition ${
                   v === filter
-                    ? "bg-[#ffb000] font-semibold text-[#101116]"
+                    ? "bg-[var(--accent)] font-semibold text-[var(--accent-fg)]"
                     : "border border-[var(--line)] bg-[var(--card)] text-[var(--muted)] hover:text-[var(--fg)]"
                 }`}
               >
@@ -214,13 +214,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <div
                     key={d}
                     className={`min-h-28 min-w-0 p-2 ${!inMonth ? "bg-[var(--card-muted)]/40 opacity-50" : ""} ${
-                      isToday ? "bg-[#ffb000]/[0.06]" : ""
+                      isToday ? "bg-[var(--soft)]" : ""
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between">
                       <span
                         className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold ${
-                          isToday ? "bg-[#ffb000] text-[#101116]" : "text-[var(--muted)]"
+                          isToday ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "text-[var(--muted)]"
                         }`}
                       >
                         {new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" })}
@@ -243,7 +243,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
               <Link
                 key={e.id}
                 href={`/events/${e.id}`}
-                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--line)] p-3 transition hover:border-[#ffb000]/60"
+                className="flex min-w-0 items-center justify-between gap-2 rounded-xl border border-[var(--line)] p-3 transition hover:border-[var(--accent)]/60"
               >
                 <div className="min-w-0">
                   <p className="truncate font-medium">{e.title}</p>
