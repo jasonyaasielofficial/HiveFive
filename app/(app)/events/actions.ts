@@ -70,10 +70,8 @@ export async function sendImmediateReminder(id: string, form: FormData) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
-  const brevoApiKey = process.env.BREVO_API_KEY;
-  const emailFrom = process.env.EMAIL_FROM;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!url || !serviceRoleKey || !brevoApiKey || !emailFrom || !siteUrl) {
+  if (!url || !serviceRoleKey || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD || !siteUrl) {
     return finish("Immediate reminders are unavailable because server email settings are incomplete.");
   }
 
