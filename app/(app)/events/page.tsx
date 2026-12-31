@@ -1,16 +1,19 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
-import { db } from "@/lib/supabase";
+import { db, getUser } from "@/lib/supabase";
 import { allEvents, last, today, when } from "@/lib/events";
 import EventsBrowser from "./events-browser";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams;
-  const supabase = await db();
-  const [all, countsRes, projectsRes] = await Promise.all([
+  const [supabase, user] = await Promise.all([db(), getUser()]);
+  const [all, countsRes, projectsRes, regRes] = await Promise.all([
     allEvents(),
     p.sort === "popular" ? supabase.rpc("registration_counts") : Promise.resolve(null),
     supabase.from("projects").select("id,name").order("name"),
+    user
+      ? supabase.from("event_registrations").select("event_id").eq("user_id", user.id).eq("status", "registered")
+      : Promise.resolve({ data: [] as { event_id: string }[] }),
   ]);
 
   const list = all.filter(
@@ -28,7 +31,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
     list.sort((a, b) => (n.get(b.id) ?? 0) - (n.get(a.id) ?? 0));
   }
 
+  const todayStr = today();
   const items = list.map((e) => ({ ...e, whenText: when(e) }));
+  const registeredIds = (regRes.data ?? []).map((r) => r.event_id);
 
   return (
     <div className="space-y-6">
@@ -49,6 +54,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         items={items}
         categories={[...new Set(all.map((e) => e.event_categories.name))]}
         projects={projectsRes.data ?? []}
+        registeredIds={registeredIds}
+        todayStr={todayStr}
         initialFilters={{
           q: p.q ?? "",
           category: p.category ?? "",

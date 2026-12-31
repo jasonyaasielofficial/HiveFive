@@ -11,6 +11,8 @@ type EventsBrowserProps = {
   items: EventItem[];
   categories: string[];
   projects: { id: string; name: string }[];
+  registeredIds: string[];
+  todayStr: string;
   initialFilters: {
     q: string;
     category: string;
@@ -25,6 +27,8 @@ export default function EventsBrowser({
   items,
   categories,
   projects,
+  registeredIds,
+  todayStr,
   initialFilters,
 }: EventsBrowserProps) {
   const [query, setQuery] = useState(initialFilters.q);
@@ -89,7 +93,7 @@ export default function EventsBrowser({
           </button>
         </div>
       </form>
-      <EventsList items={filteredItems} />
+      <EventsList items={filteredItems} registeredIds={registeredIds} todayStr={todayStr} />
     </>
   );
 }

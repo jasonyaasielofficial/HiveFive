@@ -1,7 +1,16 @@
-import { Bricolage_Grotesque } from "next/font/google";
+import { Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 
-const display = Bricolage_Grotesque({ subsets: ["latin"], variable: "--display" });
+const display = Plus_Jakarta_Sans({
+  subsets: ["latin"],
+  weight: ["600", "700", "800"],
+  variable: "--display",
+});
+
+const sans = Inter({
+  subsets: ["latin"],
+  variable: "--sans",
+});
 
 export const metadata = {
   title: "HiveFive — Everything happening. Everyone connected.",
@@ -17,7 +26,7 @@ export const metadata = {
 
 export default function Root({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={display.variable}>
+    <html lang="en" className={`${display.variable} ${sans.variable}`}>
       <body className="min-h-screen antialiased">{children}</body>
     </html>
   );

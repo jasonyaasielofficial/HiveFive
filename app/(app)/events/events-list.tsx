@@ -2,13 +2,23 @@
 
 import Link from "next/link";
 import { useState } from "react";
-import { ArrowRight, LayoutGrid, List } from "lucide-react";
+import { ArrowRight, Calendar, Clock, FolderKanban, LayoutGrid, List, MapPin } from "lucide-react";
 import type { Ev } from "@/lib/events";
 
 type EventItem = Ev & { whenText: string };
 
-export default function EventsList({ items }: { items: EventItem[] }) {
+export default function EventsList({
+  items,
+  registeredIds,
+  todayStr,
+}: {
+  items: EventItem[];
+  registeredIds: string[];
+  todayStr: string;
+}) {
   const [layout, setLayout] = useState<"grid" | "list">("grid");
+  const registeredSet = new Set(registeredIds);
+  const daysLeft = (d: string) => Math.round((Date.parse(d) - Date.parse(todayStr)) / 86400000);
 
   if (!items.length) {
     return (
@@ -53,42 +63,77 @@ export default function EventsList({ items }: { items: EventItem[] }) {
       </div>
 
       <ul className={layout === "grid" ? "grid gap-3 sm:grid-cols-2" : "space-y-2.5"}>
-        {items.map((e) => (
-          <li key={e.id} className="min-w-0">
-            <Link
-              href={`/events/${e.id}`}
-              className={`hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 hover:border-[var(--accent)]/60 ${
-                layout === "list" ? "sm:items-center" : ""
-              }`}
-            >
-              <div className="min-w-0 space-y-1.5">
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--card-muted)] px-2.5 py-0.5 text-xs font-medium">
-                    <span className="h-2 w-2 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
-                    {e.event_categories.name}
-                  </span>
-                  {e.projects?.name && (
-                    <span className="rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
-                      {e.projects.name}
+        {items.map((e) => {
+          const isRegistered = registeredSet.has(e.id);
+          const deadlineDate = e.deadline_type ? e.end_date || e.start_date : null;
+          const n = deadlineDate ? daysLeft(deadlineDate) : null;
+          return (
+            <li key={e.id} className="min-w-0">
+              <Link
+                href={`/events/${e.id}`}
+                className={`hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 hover:-translate-y-0.5 hover:border-[var(--accent)]/60 ${
+                  layout === "list" ? "sm:items-center" : ""
+                }`}
+              >
+                <div className="min-w-0 flex-1 space-y-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--card-muted)] px-2.5 py-0.5 text-xs font-medium">
+                      <span className="h-2 w-2 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
+                      {e.event_categories.name}
                     </span>
-                  )}
-                  {e.status !== "published" && (
-                    <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-xs font-semibold capitalize text-[var(--soft-fg)]">
-                      {e.status}
+                    {e.projects?.name && (
+                      <span className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] px-2 py-0.5 text-[11px] font-medium text-[var(--muted)]">
+                        <FolderKanban size={11} className="text-[var(--accent)]" />
+                        {e.projects.name}
+                      </span>
+                    )}
+                    {isRegistered && (
+                      <span className="rounded-full bg-emerald-500/15 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        Registered
+                      </span>
+                    )}
+                    {n !== null && (
+                      <span
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          n <= 1
+                            ? "bg-red-500/15 text-red-500"
+                            : "bg-[var(--soft)] text-[var(--soft-fg)]"
+                        }`}
+                      >
+                        <Clock size={10} />
+                        {n < 0 ? "Closed" : n === 0 ? "Due today" : `${n}d left`}
+                      </span>
+                    )}
+                    {e.status !== "published" && (
+                      <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-xs font-semibold capitalize text-[var(--soft-fg)]">
+                        {e.status}
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="font-display text-base font-bold leading-snug group-hover:text-[var(--accent)]">
+                    {e.title}
+                  </h2>
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">
+                    <span className="inline-flex items-center gap-1">
+                      <Calendar size={12} />
+                      {e.whenText}
                     </span>
-                  )}
+                    {e.venue && (
+                      <span className="inline-flex items-center gap-1 truncate">
+                        <MapPin size={12} />
+                        {e.venue}
+                      </span>
+                    )}
+                  </div>
                 </div>
-                <h2 className="font-semibold leading-snug group-hover:text-[var(--accent)]">{e.title}</h2>
-                <p className="text-sm text-[var(--muted)]">{e.whenText}</p>
-                {e.venue && <p className="truncate text-xs text-[var(--muted)]">{e.venue}</p>}
-              </div>
-              <ArrowRight
-                size={16}
-                className="mt-1 shrink-0 text-[var(--muted)] opacity-0 transition group-hover:opacity-100"
-              />
-            </Link>
-          </li>
-        ))}
+                <ArrowRight
+                  size={16}
+                  className="mt-1 shrink-0 text-[var(--muted)] opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100"
+                />
+              </Link>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

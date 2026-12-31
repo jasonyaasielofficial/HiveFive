@@ -7,10 +7,12 @@ import {
   CalendarClock,
   Check,
   CheckCheck,
+  CheckSquare,
   Clock,
   FolderKanban,
   Plus,
   Sparkles,
+  Ticket,
   Trash2,
   Users,
 } from "lucide-react";
@@ -18,6 +20,8 @@ import { db, getUser } from "@/lib/supabase";
 import { deleteNotification, markNotificationRead, markRead, respondToInvite } from "../notifications/actions";
 import LinkifiedText from "../linkified-text";
 import HomeAnnouncements from "./home-announcements";
+import HoneycombHero from "./honeycomb-hero";
+import { AnimatedNumber, KineticText, LiveCountdown } from "./kinetic";
 
 type Ev = {
   id: string;
@@ -52,7 +56,7 @@ function getUrgency(daysLeft: number) {
   if (daysLeft === 1)
     return { label: "Urgent · 1d left", badge: "bg-orange-500/15 text-orange-500", bar: "bg-orange-500 w-4/5", hex: "bg-orange-500 text-white" };
   if (daysLeft === 2)
-    return { label: "Important · 2d left", badge: "bg-[var(--soft)] text-[var(--soft-fg)]", bar: "bg-[var(--accent)] w-3/5", hex: "bg-[var(--accent)] text-[var(--accent-fg)]" };
+    return { label: "Important · 2d left", badge: "bg-[var(--soft)] text-[var(--soft-fg)]", bar: "bg-[#ffb000] w-3/5", hex: "bg-[#ffb000] text-[#101116]" };
   if (daysLeft <= 7)
     return { label: `Upcoming · ${daysLeft}d left`, badge: "bg-blue-500/15 text-blue-500", bar: "bg-blue-500 w-2/5", hex: "bg-blue-500/20 text-blue-500" };
   return { label: `Normal · ${daysLeft}d left`, badge: "bg-[var(--card-muted)] text-[var(--muted)]", bar: "bg-[var(--muted)]/40 w-1/5", hex: "bg-[var(--card-muted)] text-[var(--fg)]" };
@@ -73,7 +77,7 @@ export default async function Dashboard() {
     timeZone: "Asia/Colombo",
   }).format(now);
 
-  const [me, ev, mem, invitedMem, allMembers, reg, note, ann, logs, people] = await Promise.all([
+  const [me, ev, mem, invitedMem, allMembers, reg, note, unreadNotes, openTasks, ann, logs, people] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", uid).single(),
     supabase
       .from("events")
@@ -87,8 +91,10 @@ export default async function Dashboard() {
     supabase.from("project_members").select("project_id").eq("status", "active"),
     supabase.from("event_registrations").select("event_id").eq("user_id", uid).eq("status", "registered"),
     supabase.from("notifications").select("id,type,message,link,created_at,read_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("notifications").select("id", { count: "exact", head: true }).is("read_at", null),
+    supabase.from("personal_tasks").select("id", { count: "exact", head: true }).eq("done", false),
     supabase.from("announcements").select("id,title,body,created_at,author_id,project_id,projects(name)").order("created_at", { ascending: false }).limit(10),
-    supabase.from("activity_logs").select("id,action,entity_id,actor_id,created_at").order("created_at", { ascending: false }).limit(5),
+    supabase.from("activity_logs").select("id,action,entity_id,actor_id,created_at").order("created_at", { ascending: false }).limit(6),
     supabase.from("member_directory").select("id,full_name"),
   ]);
 
@@ -142,17 +148,24 @@ export default async function Dashboard() {
           ? "Created by you"
           : "";
 
-  const mine = events.filter(status);
   const deadlines = events
     .filter((e) => e.deadline_type && (Boolean(status(e)) || e.event_categories.name === "Examinations"))
     .sort((a, b) => due(a) - due(b));
 
-  const stats = [
-    { label: "Upcoming Events", value: events.length, sub: "Published schedule", icon: Calendar },
-    { label: "My Events", value: mine.length, sub: "Registered or yours", icon: Sparkles },
-    { label: "My Deadlines", value: mine.filter((e) => e.deadline_type).length, sub: "Active submissions", icon: Clock },
-    { label: "Events This Week", value: events.filter((e) => days(e.start_date) <= 6).length, sub: "Next 7 days", icon: CalendarClock },
-    { label: "My Projects", value: projects.length, sub: "Active memberships", icon: FolderKanban },
+  const nearestDeadline = deadlines[0] ?? null;
+  const nearestDeadlineDate = nearestDeadline
+    ? (nearestDeadline.deadline_type && nearestDeadline.end_date) || nearestDeadline.start_date
+    : null;
+  const nearestDeadlineIso = nearestDeadlineDate
+    ? `${nearestDeadlineDate}T${nearestDeadline?.start_time ? nearestDeadline.start_time.slice(0, 8) : "23:59:59"}+05:30`
+    : null;
+  const featuredEvent = events[0] ?? null;
+
+  const smallKpis = [
+    { label: "Notifications", value: unreadNotes.count ?? 0, sub: "Unread alerts", href: "/notifications", icon: Bell },
+    { label: "Registered Events", value: reg.data.length, sub: "Confirmed seats", href: "/registrations", icon: Ticket },
+    { label: "Active Projects", value: projects.length, sub: "Team workspaces", href: "/projects", icon: FolderKanban },
+    { label: "Tasks Remaining", value: openTasks.count ?? 0, sub: "Personal checklist", href: "/tasks", icon: CheckSquare },
   ];
 
   const homeAnnouncements = annRows.map((a) => ({
@@ -166,63 +179,151 @@ export default async function Dashboard() {
   }));
 
   return (
-    <div className="space-y-6 sm:space-y-7">
-      <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-xs font-medium text-[var(--muted)]">{formattedDate}</p>
-          <h1 className="font-display mt-0.5 text-2xl font-bold tracking-tight sm:text-3xl">
-            {greeting}, {firstName}
-          </h1>
-          <p className="mt-1 text-sm text-[var(--muted)]">
-            Everything happening. Everyone connected.
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link href="/events/new" className="hf-btn-primary">
-            <Plus size={16} />
-            Create Event
-          </Link>
-          <Link href="/events" className="hf-btn-secondary">
-            Browse Events
-          </Link>
-          <Link href="/calendar" className="hf-btn-secondary">
-            Calendar
-          </Link>
-        </div>
-      </header>
+    <div className="space-y-6">
+      {/* BENTO ROW 1: Large Hero Card + 4 Small KPI Cards */}
+      <section aria-label="Workspace overview" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        {/* LARGE HERO CARD */}
+        <div className="hf-card relative overflow-hidden p-6 sm:p-7 lg:col-span-8">
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#ffb000]/12 blur-3xl"
+          />
+          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+            <div className="min-w-0 flex-1 space-y-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffb000]/25 bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                  <Sparkles size={11} />
+                  {formattedDate}
+                </span>
+                <h1 className="font-display mt-2.5 text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  {greeting}, {firstName}
+                </h1>
+                <p className="mt-1 text-sm text-[var(--muted)] sm:text-[15px]">
+                  <KineticText text="Everything happening. Everyone connected." accentWord="connected." />
+                </p>
+              </div>
 
-      <section aria-label="Overview statistics" className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {stats.map(({ label, value, sub, icon: Icon }) => (
-          <div key={label} className="hf-card flex flex-col justify-between p-4 hover:border-[var(--accent)]/40">
-            <div className="flex items-center justify-between gap-2 text-[var(--muted)]">
-              <span className="truncate text-xs font-medium">{label}</span>
-              <span className="rounded-md bg-[var(--soft)] p-1.5 text-[var(--accent)]">
-                <Icon size={14} />
-              </span>
+              <div className="flex flex-wrap gap-2">
+                <Link href="/events/new" className="hf-btn-primary">
+                  <Plus size={16} />
+                  Create Event
+                </Link>
+                <Link href="/events" className="hf-btn-secondary">
+                  Browse Events
+                </Link>
+                <Link href="/calendar" className="hf-btn-secondary">
+                  <Calendar size={15} />
+                  Calendar
+                </Link>
+              </div>
+
+              {/* Nearest Deadline & Important Event Strip */}
+              <div className="grid gap-2.5 border-t border-[var(--line)] pt-4 sm:grid-cols-2">
+                {nearestDeadline && nearestDeadlineIso ? (
+                  <Link
+                    href={`/events/${nearestDeadline.id}`}
+                    className="group rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/55 p-3 transition hover:border-[#ffb000]/50"
+                  >
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                      <Clock size={12} className="text-[#ffb000]" />
+                      Nearest Deadline
+                    </p>
+                    <p className="mt-1 truncate text-sm font-semibold group-hover:text-[#ffb000]">
+                      {nearestDeadline.title}
+                    </p>
+                    <div className="mt-2">
+                      <LiveCountdown targetIso={nearestDeadlineIso} />
+                    </div>
+                  </Link>
+                ) : (
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3">
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                      <Clock size={12} className="text-[#ffb000]" />
+                      Nearest Deadline
+                    </p>
+                    <p className="mt-1.5 text-sm font-medium text-[var(--muted)]">All caught up — no active deadlines.</p>
+                  </div>
+                )}
+
+                {featuredEvent ? (
+                  <Link
+                    href={`/events/${featuredEvent.id}`}
+                    className="group rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/55 p-3 transition hover:border-[#ffb000]/50"
+                  >
+                    <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
+                      <CalendarClock size={12} className="text-[#ffb000]" />
+                      Next Upcoming Event
+                    </p>
+                    <p className="mt-1 truncate text-sm font-semibold group-hover:text-[#ffb000]">
+                      {featuredEvent.title}
+                    </p>
+                    <p className="mt-1.5 text-xs text-[var(--muted)]">
+                      {featuredEvent.start_date}
+                      {featuredEvent.start_time && ` · ${featuredEvent.start_time.slice(0, 5)}`}
+                      {featuredEvent.projects?.name && ` · ${featuredEvent.projects.name}`}
+                    </p>
+                  </Link>
+                ) : (
+                  <div className="rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3">
+                    <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Next Event</p>
+                    <p className="mt-1.5 text-sm font-medium text-[var(--muted)]">No upcoming events scheduled.</p>
+                  </div>
+                )}
+              </div>
             </div>
-            <div className="mt-2.5">
-              <p className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{value}</p>
-              <p className="mt-0.5 text-[11px] text-[var(--muted)]">{sub}</p>
-            </div>
+
+            {/* 3D Honeycomb Hero */}
+            <HoneycombHero />
           </div>
-        ))}
+        </div>
+
+        {/* 4 SMALL KPI BENTO CARDS */}
+        <div className="grid grid-cols-2 gap-3 lg:col-span-4">
+          {smallKpis.map(({ label, value, sub, href, icon: Icon }, i) => (
+            <Link
+              key={label}
+              href={href}
+              style={{ animationDelay: `${i * 60}ms` }}
+              className="hf-card hf-fade-up group flex flex-col justify-between p-4 hover:-translate-y-0.5 hover:border-[#ffb000]/50"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <span className="truncate text-xs font-medium text-[var(--muted)]">{label}</span>
+                <span className="rounded-lg bg-[var(--soft)] p-1.5 text-[#ffb000] transition-transform group-hover:scale-110">
+                  <Icon size={14} />
+                </span>
+              </div>
+              <div className="mt-3">
+                <p className="font-display text-2xl font-extrabold tracking-tight sm:text-3xl">
+                  <AnimatedNumber value={value} />
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-[var(--muted)]">{sub}</p>
+              </div>
+            </Link>
+          ))}
+        </div>
       </section>
 
+      {/* RECENT ANNOUNCEMENTS */}
       <HomeAnnouncements announcements={homeAnnouncements} uid={uid} />
 
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="min-w-0 space-y-6 lg:col-span-2">
-          {/* Deadline Tracker */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">Upcoming Deadlines</h2>
-              <Link href="/events?show=deadlines" className="text-xs font-medium text-[var(--accent)] hover:underline">
+      {/* BENTO ROW 2: Asymmetric Medium & Timeline Cards */}
+      <div className="grid gap-6 lg:grid-cols-12">
+        {/* Left 7 columns: Medium Deadlines + Upcoming Activities */}
+        <div className="min-w-0 space-y-6 lg:col-span-7">
+          {/* My Deadlines (Medium Card) */}
+          <section className="hf-card p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+                <Clock size={17} className="text-[#ffb000]" />
+                My Deadlines
+              </h2>
+              <Link href="/events?show=deadlines" className="text-xs font-semibold text-[#ffb000] hover:underline">
                 View all
               </Link>
             </div>
             {deadlines.length ? (
               <ul className="space-y-2.5">
-                {deadlines.slice(0, 5).map((e) => {
+                {deadlines.slice(0, 4).map((e) => {
                   const n = due(e);
                   const urg = getUrgency(n);
                   const deadlineDate = (e.deadline_type && e.end_date) || e.start_date;
@@ -230,12 +331,12 @@ export default async function Dashboard() {
                     <li key={e.id}>
                       <Link
                         href={`/events/${e.id}`}
-                        className="hf-card group block space-y-2.5 p-4 hover:border-[var(--accent)]/50"
+                        className="group block space-y-2.5 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[#ffb000]/50 hover:bg-[var(--card-muted)]/60"
                       >
                         <div className="flex items-start justify-between gap-3">
                           <div className="min-w-0 flex-1 space-y-1">
-                            <div className="flex flex-wrap items-center gap-2">
-                              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--card-muted)] px-2 py-0.5 text-[11px] font-medium">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--card)] px-2 py-0.5 text-[11px] font-medium">
                                 <span
                                   className="h-2 w-2 rounded-full"
                                   style={{ backgroundColor: e.event_categories.color }}
@@ -248,16 +349,16 @@ export default async function Dashboard() {
                                 </span>
                               )}
                             </div>
-                            <p className="font-semibold group-hover:text-[var(--accent)]">{e.title}</p>
+                            <p className="font-semibold group-hover:text-[#ffb000]">{e.title}</p>
                             <p className="text-xs text-[var(--muted)]">
-                              Start: {e.start_date} · Deadline: <strong className="text-[var(--fg)]">{deadlineDate}</strong>
+                              Due <strong className="text-[var(--fg)]">{deadlineDate}</strong>
                             </p>
                           </div>
                           <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-semibold ${urg.badge}`}>
                             {urg.label}
                           </span>
                         </div>
-                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--card-muted)]">
+                        <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--card)]">
                           <div className={`h-full rounded-full ${urg.bar}`} />
                         </div>
                       </Link>
@@ -266,23 +367,26 @@ export default async function Dashboard() {
                 })}
               </ul>
             ) : (
-              <div className="hf-card p-6 text-center text-sm text-[var(--muted)]">
+              <p className="rounded-xl border border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--muted)]">
                 No upcoming deadlines. You’re all caught up!
-              </div>
+              </p>
             )}
           </section>
 
-          {/* Upcoming Events */}
-          <section className="space-y-3">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-lg font-bold">Upcoming Events</h2>
-              <Link href="/events" className="text-xs font-medium text-[var(--accent)] hover:underline">
+          {/* Upcoming Events / Activities (Medium Card) */}
+          <section className="hf-card p-5">
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="font-display flex items-center gap-2 text-lg font-bold">
+                <CalendarClock size={17} className="text-[#ffb000]" />
+                Upcoming Events &amp; Activities
+              </h2>
+              <Link href="/events" className="text-xs font-semibold text-[#ffb000] hover:underline">
                 Browse all
               </Link>
             </div>
             {events.length ? (
               <ul className="space-y-2.5">
-                {events.slice(0, 6).map((e) => {
+                {events.slice(0, 5).map((e) => {
                   const n = due(e);
                   const urg = getUrgency(n);
                   const badge = status(e);
@@ -290,7 +394,7 @@ export default async function Dashboard() {
                     <li key={e.id}>
                       <Link
                         href={`/events/${e.id}`}
-                        className="hf-card group flex items-start gap-3.5 p-3.5 hover:border-[var(--accent)]/50 sm:p-4"
+                        className="group flex items-start gap-3.5 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[#ffb000]/50 hover:bg-[var(--card-muted)]/60"
                       >
                         <span
                           className={`hex grid h-11 w-13 shrink-0 place-items-center text-xs font-bold ${urg.hex}`}
@@ -299,7 +403,7 @@ export default async function Dashboard() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold group-hover:text-[var(--accent)]">{e.title}</p>
+                            <p className="font-semibold group-hover:text-[#ffb000]">{e.title}</p>
                             {badge && (
                               <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                                 {badge}
@@ -321,13 +425,10 @@ export default async function Dashboard() {
                               {e.start_time && ` · ${e.start_time.slice(0, 5)}`}
                             </span>
                           </p>
-                          {e.description && (
-                            <p className="mt-1 line-clamp-2 text-xs text-[var(--muted)]">{e.description}</p>
-                          )}
                         </div>
                         <ArrowRight
                           size={15}
-                          className="mt-1 shrink-0 text-[var(--muted)] opacity-0 transition group-hover:opacity-100"
+                          className="mt-1 shrink-0 text-[var(--muted)] opacity-0 transition group-hover:translate-x-0.5 group-hover:opacity-100"
                         />
                       </Link>
                     </li>
@@ -335,17 +436,23 @@ export default async function Dashboard() {
                 })}
               </ul>
             ) : (
-              <div className="hf-card p-6 text-center text-sm text-[var(--muted)]">No upcoming events scheduled yet.</div>
+              <p className="rounded-xl border border-dashed border-[var(--line)] p-6 text-center text-sm text-[var(--muted)]">
+                No upcoming events scheduled yet.
+              </p>
             )}
           </section>
         </div>
 
-        <aside className="min-w-0 space-y-6">
+        {/* Right 5 columns: My Projects + Notifications + Project Activity Timeline */}
+        <aside className="min-w-0 space-y-6 lg:col-span-5">
           {/* My Projects */}
           <section className="hf-card p-5">
             <div className="flex items-center justify-between">
-              <h2 className="font-display text-base font-bold">My Projects</h2>
-              <Link href="/projects" className="text-xs font-medium text-[var(--accent)] hover:underline">
+              <h2 className="font-display flex items-center gap-2 text-base font-bold">
+                <FolderKanban size={16} className="text-[#ffb000]" />
+                My Projects
+              </h2>
+              <Link href="/projects" className="text-xs font-semibold text-[#ffb000] hover:underline">
                 Manage
               </Link>
             </div>
@@ -360,11 +467,11 @@ export default async function Dashboard() {
                     <li key={p.project_id}>
                       <Link
                         href={`/projects/${p.project_id}`}
-                        className="block rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/40 p-3 transition hover:border-[var(--accent)]/50"
+                        className="block rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3 transition hover:border-[#ffb000]/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 font-semibold">
-                            <FolderKanban size={15} className="shrink-0 text-[var(--accent)]" />
+                            <FolderKanban size={15} className="shrink-0 text-[#ffb000]" />
                             <span className="truncate">{p.projects.name}</span>
                           </span>
                           <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold capitalize text-emerald-600 dark:text-emerald-400">
@@ -404,7 +511,7 @@ export default async function Dashboard() {
           <section className="hf-card p-5">
             <div className="flex items-center justify-between gap-2">
               <h2 className="font-display flex items-center gap-2 text-base font-bold">
-                <Bell size={16} className="text-[var(--accent)]" />
+                <Bell size={16} className="text-[#ffb000]" />
                 Notifications
               </h2>
               <div className="flex items-center gap-2">
@@ -420,7 +527,7 @@ export default async function Dashboard() {
                     </button>
                   </form>
                 )}
-                <Link href="/notifications" className="text-xs font-medium text-[var(--accent)] hover:underline">
+                <Link href="/notifications" className="text-xs font-semibold text-[#ffb000] hover:underline">
                   View all
                 </Link>
               </div>
@@ -501,28 +608,32 @@ export default async function Dashboard() {
             )}
           </section>
 
-          {/* Recent Activity */}
+          {/* Project Activity Timeline */}
           <section className="hf-card p-5">
             <h2 className="font-display flex items-center gap-2 text-base font-bold">
-              <Activity size={16} className="text-[var(--accent)]" />
-              Recent Activity
+              <Activity size={16} className="text-[#ffb000]" />
+              Project Activity Timeline
             </h2>
             {logs.data?.length ? (
-              <ul className="mt-3 divide-y divide-[var(--line)] text-xs">
+              <ol className="relative mt-4 space-y-3 border-l border-[var(--line)] pl-4 text-xs">
                 {logs.data.map((l) => {
                   const actor =
                     people.data?.find((p) => p.id === l.actor_id)?.full_name ||
                     (l.actor_id ? "A member" : "Calendar import");
                   return (
-                    <li key={l.id} className="flex items-center justify-between gap-2 py-2 first:pt-0 last:pb-0">
-                      <span className="truncate text-[var(--muted)]">
+                    <li key={l.id} className="relative flex items-start justify-between gap-2">
+                      <span
+                        aria-hidden="true"
+                        className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-[var(--card)] bg-[#ffb000]"
+                      />
+                      <span className="min-w-0 text-[var(--muted)]">
                         <strong className="text-[var(--fg)]">{actor}</strong> {l.action}
                       </span>
                       <span className="shrink-0 text-[11px] text-[var(--muted)]">{formatRelative(l.created_at)}</span>
                     </li>
                   );
                 })}
-              </ul>
+              </ol>
             ) : (
               <p className="mt-3 text-sm text-[var(--muted)]">No recent activity.</p>
             )}

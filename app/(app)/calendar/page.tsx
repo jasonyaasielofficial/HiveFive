@@ -69,6 +69,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   const monthTitle = new Date(date).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const agendaEvents = events.filter((e) => e.start_date && last(e) >= today());
   const tentativeEvents = events.filter((e) => !e.start_date);
+  const todayStr = today();
+  const monthDeadlines = events.filter((e) => e.deadline_type && e.start_date && last(e) >= todayStr);
+  const regCount = events.filter((e) => reg.data?.some((r) => r.event_id === e.id)).length;
+  const daysUntil = (d: string) => Math.round((Date.parse(d) - Date.parse(todayStr)) / 86400000);
 
   return (
     <div className="space-y-5">
@@ -82,6 +86,39 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           Export all (.ics)
         </a>
       </header>
+
+      {/* Bento Calendar Summary */}
+      <section aria-label="Calendar summary" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <div className="hf-card flex items-center justify-between p-4">
+          <div>
+            <p className="text-xs font-medium text-[var(--muted)]">Published in view</p>
+            <p className="font-display mt-1 text-2xl font-extrabold">{events.length}</p>
+          </div>
+          <span className="hex grid h-10 w-12 place-items-center bg-[var(--soft)] text-xs font-bold text-[var(--soft-fg)]">
+            {agendaEvents.length}
+          </span>
+        </div>
+        <div className="hf-card flex items-center justify-between p-4">
+          <div>
+            <p className="text-xs font-medium text-[var(--muted)]">Active Deadlines</p>
+            <p className="font-display mt-1 text-2xl font-extrabold">{monthDeadlines.length}</p>
+          </div>
+          <span className="rounded-full bg-[var(--soft)] px-2.5 py-1 text-xs font-semibold text-[var(--soft-fg)]">
+            {monthDeadlines[0]
+              ? `${Math.max(0, daysUntil((monthDeadlines[0].deadline_type && monthDeadlines[0].end_date) || monthDeadlines[0].start_date || todayStr))}d nearest`
+              : "All clear"}
+          </span>
+        </div>
+        <div className="hf-card flex items-center justify-between p-4">
+          <div>
+            <p className="text-xs font-medium text-[var(--muted)]">Your Registrations</p>
+            <p className="font-display mt-1 text-2xl font-extrabold">{regCount}</p>
+          </div>
+          <span className="rounded-full bg-emerald-500/15 px-2.5 py-1 text-xs font-semibold text-emerald-600 dark:text-emerald-400">
+            Confirmed
+          </span>
+        </div>
+      </section>
 
       <div className="hf-card space-y-3 p-3.5 sm:p-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -191,10 +228,15 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                     </span>
                   )}
                 </div>
-                <span className="shrink-0 text-xs text-[var(--muted)] sm:text-sm">
-                  {e.start_date}
-                  {e.end_date && e.end_date !== e.start_date ? ` → ${e.end_date}` : ""}
-                </span>
+                  <span className="shrink-0 text-xs text-[var(--muted)] sm:text-sm">
+                    {e.start_date}
+                    {e.end_date && e.end_date !== e.start_date ? ` → ${e.end_date}` : ""}
+                    {e.deadline_type && e.start_date && (
+                      <span className="ml-2 rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                        {Math.max(0, daysUntil((e.deadline_type && e.end_date) || e.start_date))}d left
+                      </span>
+                    )}
+                  </span>
               </Link>
             ))
           ) : (
@@ -206,25 +248,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           <div className="overflow-x-auto">
             <div className={`grid ${view === "day" ? "grid-cols-1" : "min-w-[680px] grid-cols-7"} divide-x divide-y divide-[var(--line)]`}>
               {days.map((d) => {
-                const isToday = d === today();
+                const isToday = d === todayStr;
+                const isSelected = d === date && !isToday;
                 const inMonth = view !== "month" || d.startsWith(month);
                 const dayEvents = events.filter((e) => e.start_date && e.start_date <= d && last(e) >= d);
 
                 return (
                   <div
                     key={d}
-                    className={`min-h-28 min-w-0 p-2 ${!inMonth ? "bg-[var(--card-muted)]/40 opacity-50" : ""} ${
-                      isToday ? "bg-[var(--soft)]" : ""
+                    className={`min-h-28 min-w-0 p-2 transition-colors ${!inMonth ? "bg-[var(--card-muted)]/40 opacity-50" : ""} ${
+                      isToday ? "bg-[var(--soft)]" : isSelected ? "bg-[#ffb000]/[0.05] ring-1 ring-inset ring-[#ffb000]/50" : ""
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between">
-                      <span
-                        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold ${
-                          isToday ? "bg-[var(--accent)] text-[var(--accent-fg)]" : "text-[var(--muted)]"
+                      <Link
+                        href={url({ date: d })}
+                        className={`inline-flex items-center rounded-md px-1.5 py-0.5 text-xs font-semibold transition ${
+                          isToday
+                            ? "bg-[var(--accent)] text-[var(--accent-fg)]"
+                            : isSelected
+                              ? "bg-[var(--soft)] text-[var(--soft-fg)]"
+                              : "text-[var(--muted)] hover:bg-[var(--card-muted)] hover:text-[var(--fg)]"
                         }`}
                       >
                         {new Date(d).toLocaleDateString("en-GB", { weekday: "short", day: "numeric", timeZone: "UTC" })}
-                      </span>
+                      </Link>
                     </div>
                     <div className="space-y-1">{dayEvents.map((e) => chip(e, d))}</div>
                   </div>

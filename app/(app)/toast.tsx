@@ -35,7 +35,7 @@ export default function Toast() {
     <div
       role="status"
       aria-live="polite"
-      className="fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border border-[var(--accent)]/40 bg-[var(--card)] px-4 py-3 text-sm font-medium shadow-lg"
+      className="hf-glass fixed bottom-4 right-4 z-50 flex max-w-sm items-center gap-2.5 rounded-xl border border-[var(--accent)]/40 px-4 py-3 text-sm font-medium shadow-xl"
     >
       <CheckCircle2 size={16} className="shrink-0 text-[var(--accent)]" />
       <span className="min-w-0 flex-1">{visible}</span>
