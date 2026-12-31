@@ -17,7 +17,14 @@ import { getEventById, today, when } from "@/lib/events";
 import { toggleMute } from "../../notifications/actions";
 import { attach, bookmark } from "../../extra-actions";
 import LinkifiedText from "../../linkified-text";
-import { addEventMember, changeEvent, inviteEventMember, register, sendImmediateReminder } from "../actions";
+import {
+  addEventMember,
+  changeEvent,
+  inviteEventMember,
+  register,
+  sendImmediateReminder,
+  sendImmediateReminderToSelected,
+} from "../actions";
 
 export const maxDuration = 300;
 
@@ -326,9 +333,8 @@ export default async function Page({
             </Link>
             {e.status === "published" ? actionBtn("Cancel event", "cancelled") : actionBtn("Publish", "published")}
             {admin && e.status !== "archived" && actionBtn("Archive", "archived")}
-            {admin && e.status === "published" && e.date_precision === "exact" && e.start_date && left >= 0 && (
+            {admin && !e.project_id && e.status === "published" && e.date_precision === "exact" && e.start_date && left >= 0 && (
               <form action={sendImmediateReminder.bind(null, id)}>
-                <input type="hidden" name="recipient_mode" value="all" />
                 <button className="hf-btn-primary">Remind now</button>
               </form>
             )}
@@ -340,8 +346,7 @@ export default async function Page({
           {admin && e.status === "published" && e.date_precision === "exact" && e.start_date && left >= 0 && e.project_id && (
             <div className="border-t border-[var(--line)] pt-4">
               {reminderMembers.length ? (
-                <form action={sendImmediateReminder.bind(null, id)} className="space-y-3">
-                  <input type="hidden" name="recipient_mode" value="selected" />
+                <form action={sendImmediateReminderToSelected.bind(null, id)} className="space-y-3">
                   <fieldset>
                     <legend className="text-sm font-semibold">Send reminder to selected project members</legend>
                     <p className="mt-1 text-xs text-[var(--muted)]">
@@ -361,7 +366,16 @@ export default async function Page({
                       ))}
                     </div>
                   </fieldset>
-                  <button type="submit" className="hf-btn-secondary">Send to selected</button>
+                  <div className="flex flex-wrap gap-2">
+                    <button type="submit" className="hf-btn-primary">Send to selected</button>
+                    <button
+                      type="submit"
+                      formAction={sendImmediateReminder.bind(null, id)}
+                      className="hf-btn-secondary"
+                    >
+                      Send to everyone
+                    </button>
+                  </div>
                 </form>
               ) : (
                 <p className="text-sm text-[var(--muted)]">There are no active project members to select.</p>

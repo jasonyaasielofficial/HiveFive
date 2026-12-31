@@ -59,19 +59,30 @@ export async function changeEvent(id: string, action: "published" | "cancelled" 
   redirect(action === "delete" ? "/events" : `/events/${id}?msg=Event+updated.`);
 }
 
-export async function sendImmediateReminder(id: string, form: FormData) {
+export async function sendImmediateReminder(id: string, _form: FormData) {
+  return sendImmediateReminderForRecipients(id, null);
+}
+
+export async function sendImmediateReminderToSelected(id: string, form: FormData) {
+  return sendImmediateReminderForRecipients(
+    id,
+    form.getAll("recipients").map((value) => String(value).trim()),
+  );
+}
+
+async function sendImmediateReminderForRecipients(id: string, selectedRecipientIds: string[] | null) {
   const path = `/events/${encodeURIComponent(id)}`;
   const finish = (message: string): never => redirect(`${path}?msg=${encodeURIComponent(message)}`);
-  const recipientMode = String(form.get("recipient_mode") ?? "all");
-  if (recipientMode !== "all" && recipientMode !== "selected") return finish("Choose a valid reminder recipient option.");
   const supabase = await db();
   const { data: isAdmin, error: permissionError } = await supabase.rpc("is_admin");
   if (permissionError || !isAdmin) return finish("Only admins can send event reminders.");
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const brevoApiKey = process.env.BREVO_API_KEY;
+  const emailFrom = process.env.EMAIL_FROM;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!url || !serviceRoleKey || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD || !siteUrl) {
+  if (!url || !serviceRoleKey || !brevoApiKey || !emailFrom || !siteUrl) {
     return finish("Immediate reminders are unavailable because server email settings are incomplete.");
   }
 
@@ -131,9 +142,9 @@ export async function sendImmediateReminder(id: string, form: FormData) {
     }
   }
 
-  if (recipientMode === "selected") {
+  if (selectedRecipientIds !== null) {
     if (!event.project_id) return finish("Selected reminders are only available for project events.");
-    const selectedIds = [...new Set(form.getAll("recipients").map((value) => String(value).trim()))];
+    const selectedIds = [...new Set(selectedRecipientIds)];
     if (!selectedIds.length) return finish("Select at least one project member.");
     if (selectedIds.some((userId) =>
       !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId) || !activeProjectMemberIds.has(userId)
