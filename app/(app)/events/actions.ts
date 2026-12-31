@@ -1,5 +1,6 @@
 "use server";
 import { createClient } from "@supabase/supabase-js";
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { sendTransactionalEmail } from "@/lib/email";
 import { db } from "@/lib/supabase";
@@ -68,8 +69,10 @@ export async function sendImmediateReminder(id: string) {
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
+  const brevoApiKey = process.env.BREVO_API_KEY;
+  const emailFrom = process.env.EMAIL_FROM;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
-  if (!url || !serviceRoleKey || !process.env.GMAIL_USER || !process.env.GMAIL_APP_PASSWORD || !siteUrl) {
+  if (!url || !serviceRoleKey || !brevoApiKey || !emailFrom || !siteUrl) {
     return finish("Immediate reminders are unavailable because server email settings are incomplete.");
   }
 
@@ -141,4 +144,59 @@ export async function register(id: string, status: "registered" | "cancelled") {
   const uid = (await supabase.auth.getUser()).data.user!.id;
   const { error } = await supabase.from("event_registrations").upsert({ event_id: id, user_id: uid, status });
   redirect(`/events/${id}?msg=${encodeURIComponent(error?.message ?? (status === "registered" ? "You’re registered." : "Registration cancelled."))}`);
+}
+
+const eventMemberResult = (id: string, message: string): never =>
+  redirect(`/events/${encodeURIComponent(id)}?msg=${encodeURIComponent(message)}`);
+
+async function eventMemberContext(id: string, form: FormData) {
+  const userId = String(form.get("user") ?? "").trim();
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId)) {
+    eventMemberResult(id, "Choose an existing member.");
+  }
+
+  const supabase = await db();
+  const { data: admin, error: permissionError } = await supabase.rpc("is_admin");
+  if (permissionError) eventMemberResult(id, `Could not verify administrator access: ${permissionError.message}`);
+  if (!admin) eventMemberResult(id, "Only admins can manage event members.");
+
+  const [{ data: event, error: eventError }, { data: member, error: memberError }] = await Promise.all([
+    supabase.from("events").select("status").eq("id", id).maybeSingle(),
+    supabase.from("profiles").select("status").eq("id", userId).maybeSingle(),
+  ]);
+  if (eventError) eventMemberResult(id, `Could not load event: ${eventError.message}`);
+  if (!event) eventMemberResult(id, "Event not found.");
+  if (event?.status !== "published") eventMemberResult(id, "Members can only be managed for published events.");
+  if (memberError) eventMemberResult(id, `Could not load member: ${memberError.message}`);
+  if (member?.status !== "active") eventMemberResult(id, "Choose an active member.");
+
+  return { supabase, userId };
+}
+
+export async function inviteEventMember(id: string, form: FormData) {
+  const { supabase, userId } = await eventMemberContext(id, form);
+  const { error } = await supabase.from("event_audiences").insert({ event_id: id, kind: "user", value: userId });
+  if (error) {
+    eventMemberResult(
+      id,
+      error.code === "23505" ? "That member has already been invited." : `Could not invite member: ${error.message}`,
+    );
+  }
+  revalidatePath(`/events/${id}`);
+  eventMemberResult(id, "Invitation sent to the member’s HiveFive notifications.");
+}
+
+export async function addEventMember(id: string, form: FormData) {
+  const { supabase, userId } = await eventMemberContext(id, form);
+  const { error } = await supabase
+    .from("event_registrations")
+    .upsert({ event_id: id, user_id: userId, status: "registered" }, { onConflict: "event_id,user_id" });
+  if (error) {
+    eventMemberResult(
+      id,
+      error.message.includes("This event is full") ? "The event is full." : `Could not add member: ${error.message}`,
+    );
+  }
+  revalidatePath(`/events/${id}`);
+  eventMemberResult(id, "Member added as an event attendee.");
 }

@@ -17,7 +17,7 @@ import { getEventById, today, when } from "@/lib/events";
 import { toggleMute } from "../../notifications/actions";
 import { attach, bookmark } from "../../extra-actions";
 import LinkifiedText from "../../linkified-text";
-import { changeEvent, register, sendImmediateReminder } from "../actions";
+import { addEventMember, changeEvent, inviteEventMember, register, sendImmediateReminder } from "../actions";
 
 export const maxDuration = 300;
 
@@ -31,12 +31,13 @@ export default async function Page({
   const [{ id }, { msg }, supabase, user] = await Promise.all([params, searchParams, db(), getUser()]);
   const uid = user!.id;
 
-  const [e, { data: admin }, logs, people, regs, counts, mark, files] = await Promise.all([
+  const [e, { data: admin }, logs, people, regs, eventInvites, counts, mark, files] = await Promise.all([
     getEventById(id),
     supabase.rpc("is_admin"),
     supabase.from("activity_logs").select("*").eq("entity_id", id).order("created_at", { ascending: false }),
     supabase.from("member_directory").select("id,full_name"),
     supabase.from("event_registrations").select("user_id").eq("event_id", id).eq("status", "registered"),
+    supabase.from("event_audiences").select("value").eq("event_id", id).eq("kind", "user"),
     supabase.rpc("registration_counts"),
     supabase.from("event_bookmarks").select("event_id").eq("event_id", id).eq("user_id", uid),
     supabase.from("event_attachments").select("*").eq("event_id", id),
@@ -49,6 +50,10 @@ export default async function Page({
 
   const count = (counts.data as { event_id: string; n: number }[] | null)?.find((c) => c.event_id === id)?.n ?? 0;
   const joined = regs.data?.some((r) => r.user_id === uid);
+  const registeredIds = new Set((regs.data ?? []).map((r) => r.user_id));
+  const invitedIds = new Set((eventInvites.data ?? []).map((invite) => invite.value).filter((userId) => !registeredIds.has(userId)));
+  const inviteChoices = (people.data ?? []).filter((person) => !registeredIds.has(person.id) && !invitedIds.has(person.id));
+  const addChoices = (people.data ?? []).filter((person) => !registeredIds.has(person.id));
 
   const links = await Promise.all(
     (files.data ?? []).map(async (f) => ({
@@ -239,6 +244,55 @@ export default async function Page({
             ))}
           </ul>
         </details>
+      )}
+
+      {admin && e.status === "published" && (
+        <section className="hf-card space-y-4 p-5 sm:p-6">
+          <div>
+            <h2 className="font-display text-lg font-bold">Manage event members</h2>
+            <p className="mt-1 text-sm text-[var(--muted)]">
+              Invited members receive a notification and can register themselves. Directly added members are registered immediately.
+            </p>
+          </div>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <form action={inviteEventMember.bind(null, id)} className="space-y-2">
+              <label className="block space-y-1.5 text-sm font-medium">
+                <span>Invite a member</span>
+                <select name="user" className="hf-input" required defaultValue="">
+                  <option value="" disabled>Choose a member</option>
+                  {inviteChoices.map((person) => (
+                    <option key={person.id} value={person.id}>{person.full_name || "Unnamed member"}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="hf-btn-secondary" disabled={!inviteChoices.length}>Send invite</button>
+            </form>
+            <form action={addEventMember.bind(null, id)} className="space-y-2">
+              <label className="block space-y-1.5 text-sm font-medium">
+                <span>Add directly as an attendee</span>
+                <select name="user" className="hf-input" required defaultValue="">
+                  <option value="" disabled>Choose a member</option>
+                  {addChoices.map((person) => (
+                    <option key={person.id} value={person.id}>{person.full_name || "Unnamed member"}</option>
+                  ))}
+                </select>
+              </label>
+              <button type="submit" className="hf-btn-primary" disabled={!addChoices.length}>Add attendee</button>
+            </form>
+          </div>
+          {invitedIds.size > 0 && (
+            <div className="border-t border-[var(--line)] pt-3">
+              <h3 className="text-sm font-semibold">Invited members</h3>
+              <ul className="mt-2 flex flex-wrap gap-2 text-sm">
+                {[...invitedIds].map((userId) => (
+                  <li key={userId} className="rounded-full bg-[var(--card-muted)] px-3 py-1">
+                    {people.data?.find((person) => person.id === userId)?.full_name || "Unnamed member"}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </section>
       )}
 
       {canManage && (

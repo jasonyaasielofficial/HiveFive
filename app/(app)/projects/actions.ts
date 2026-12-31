@@ -9,19 +9,29 @@ const done = (path: string, error: { message: string } | null) => {
   redirect(`${path}?msg=Saved.`);
 };
 
-export async function membership(pid: string, act: "join" | "accept" | "approve" | "remove" | "invite", user: string | null, form: FormData) {
+export async function membership(pid: string, act: "join" | "accept" | "approve" | "remove" | "invite" | "add", user: string | null, form: FormData) {
   const supabase = await db();
   const me = (await supabase.auth.getUser()).data.user!.id;
-  const uid = user ?? (act === "invite" ? String(form.get("user") ?? "") : me);
+  const uid = user ?? (act === "invite" || act === "add" ? String(form.get("user") ?? "") : me);
   const t = supabase.from("project_members");
   let res;
   if (act === "join") {
     const { data } = await supabase.from("projects").select("join_policy").eq("id", pid).single();
     res = await t.insert({ project_id: pid, user_id: uid, status: data?.join_policy === "open" ? "active" : "pending" });
   } else if (act === "invite") res = await t.insert({ project_id: pid, user_id: uid, status: "invited" });
+  else if (act === "add") {
+    if (!uid) done(`/projects/${pid}`, { message: "Choose a member." });
+    const existing = await t.select("status").eq("project_id", pid).eq("user_id", uid).maybeSingle();
+    if (existing.error) done(`/projects/${pid}`, existing.error);
+    if (existing.data?.status !== "active") {
+      res = existing.data
+        ? await t.update({ status: "active" }).eq("project_id", pid).eq("user_id", uid)
+        : await t.insert({ project_id: pid, user_id: uid, status: "active" });
+    }
+  }
   else if (act === "remove") res = await t.delete().eq("project_id", pid).eq("user_id", uid);
   else res = await t.update({ status: "active" }).eq("project_id", pid).eq("user_id", uid);
-  done(`/projects/${pid}`, res.error);
+  done(`/projects/${pid}`, res?.error ?? null);
 }
 
 export async function saveProject(id: string | null, form: FormData) {

@@ -34,7 +34,7 @@ export default async function Page({
   const name = (u: string) => people.data?.find((x) => x.id === u)?.full_name || "Unnamed member";
   const projectEvents = events.filter((e) => e.project_id === id && e.status !== "archived");
 
-  const btn = (text: string, act: "join" | "accept" | "approve" | "remove", user: string | null = null, primary = false) => (
+  const btn = (text: string, act: "join" | "accept" | "approve" | "remove" | "add", user: string | null = null, primary = false) => (
     <form action={membership.bind(null, id, act, user)} className="inline">
       <button className={primary ? "hf-btn-primary" : "hf-btn-secondary"}>{text}</button>
     </form>
@@ -219,6 +219,7 @@ export default async function Page({
                 </div>
                 <div className="flex items-center gap-2">
                   {manage && m.status === "pending" && btn("Approve", "approve", m.user_id, true)}
+                  {manage && m.status === "invited" && btn("Add directly", "add", m.user_id, true)}
                   {manage && m.user_id !== uid && btn("Remove", "remove", m.user_id)}
                 </div>
               </li>
@@ -230,8 +231,8 @@ export default async function Page({
 
         {manage && (
           <form action={membership.bind(null, id, "invite", null)} className="flex flex-col gap-2 border-t border-[var(--line)] pt-4 sm:flex-row">
-            <select name="user" required aria-label="Member to invite" className="hf-input">
-              <option value="">Choose a member to invite</option>
+            <select name="user" required aria-label="Choose a member" className="hf-input">
+              <option value="">Choose a member</option>
               {people.data
                 ?.filter((x) => !all.some((m) => m.user_id === x.id))
                 .map((x) => (
@@ -241,6 +242,12 @@ export default async function Page({
                 ))}
             </select>
             <button className="hf-btn-primary shrink-0">Send invite</button>
+            <button
+              formAction={membership.bind(null, id, "add", null)}
+              className="hf-btn-secondary shrink-0"
+            >
+              Add directly
+            </button>
           </form>
         )}
       </section>
