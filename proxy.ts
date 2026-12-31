@@ -15,7 +15,11 @@ export async function proxy(req: NextRequest) {
     },
   });
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user && !req.nextUrl.pathname.startsWith("/auth/")) return NextResponse.redirect(new URL("/auth/login", req.url));
+  if (!user && !req.nextUrl.pathname.startsWith("/auth/")) {
+    const redirect = NextResponse.redirect(new URL("/auth/login", req.url));
+    res.cookies.getAll().forEach((cookie) => redirect.cookies.set(cookie));
+    return redirect;
+  }
   return res;
 }
 export const config = { matcher: ["/((?!_next|favicon.ico).*)"] };
