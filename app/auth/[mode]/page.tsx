@@ -31,7 +31,7 @@ export default async function Page({
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center text-center">
           <div className="mb-3 flex items-center gap-2.5">
-            <span className="hex h-8 w-9 bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]" />
+            <span className="hex h-8 w-9 bg-[#ffb000]" />
             <span className="font-display text-2xl font-bold tracking-tight">HiveFive</span>
           </div>
           <h1 className="font-display text-2xl font-bold sm:text-3xl">{title}</h1>

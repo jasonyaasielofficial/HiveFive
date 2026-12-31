@@ -30,7 +30,7 @@ export function KineticText({
                   style={{ animationDelay: `${delay}ms` }}
                   className={`hf-char ${
                     isAccent
-                      ? "bg-gradient-to-r from-[#ffb000] via-[#ffd166] to-[#ffb000] bg-clip-text text-transparent"
+                      ? "bg-gradient-to-r from-[var(--accent)] via-[var(--highlight)] to-[var(--accent-2)] bg-clip-text text-transparent"
                       : ""
                   }`}
                 >
@@ -113,7 +113,7 @@ export function LiveCountdown({ targetIso }: { targetIso: string }) {
   const pad = (n: number) => String(n).padStart(2, "0");
 
   return (
-    <div className="flex items-center gap-1.5 font-display tabular-nums" aria-label="Countdown to nearest deadline">
+    <div className="flex flex-wrap items-center gap-1.5 font-display tabular-nums" aria-label="Countdown to nearest deadline">
       {[
         [parts.d, "d"],
         [pad(parts.h), "h"],
@@ -124,8 +124,8 @@ export function LiveCountdown({ targetIso }: { targetIso: string }) {
           key={String(unit)}
           className="flex items-baseline gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/80 px-2 py-1"
         >
-          <span className="text-base font-extrabold text-[var(--fg)] sm:text-lg">{val}</span>
-          <span className="text-[10px] font-semibold uppercase text-[#ffb000]">{unit}</span>
+          <span className="text-sm font-extrabold text-[var(--fg)] sm:text-base">{val}</span>
+          <span className="text-[10px] font-semibold uppercase text-[var(--accent)]">{unit}</span>
         </div>
       ))}
     </div>

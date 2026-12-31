@@ -140,7 +140,7 @@ export default async function Page({
                       )}
                     </div>
                   </div>
-                  <p className="whitespace-pre-wrap text-sm text-[var(--fg)]/90">
+                  <p className="min-w-0 break-words whitespace-pre-wrap text-sm text-[var(--fg)]/90">
                     <LinkifiedText text={a.body} />
                   </p>
                   <p className="text-xs text-[var(--muted)]">Posted by {a.author_id ? name(a.author_id) : "HiveFive Team"}</p>
@@ -182,7 +182,7 @@ export default async function Page({
                       <Trash2 size={13} />
                       Delete
                     </summary>
-                    <div className="hf-card absolute right-0 z-20 mt-1.5 w-52 space-y-2 p-3 shadow-lg">
+                    <div className="hf-card absolute left-0 z-20 mt-1.5 w-52 max-w-[calc(100vw-3rem)] space-y-2 p-3 shadow-lg sm:left-auto sm:right-0">
                       <p className="text-xs text-[var(--muted)]">Delete only this event?</p>
                       <form action={deleteProjectEvent.bind(null, id, e.id)}>
                         <button type="submit" className="hf-btn-danger w-full py-1 text-xs">

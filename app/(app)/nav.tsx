@@ -140,7 +140,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
           title="HiveFive"
           className="group flex items-center gap-2.5"
         >
-          <span className="hex h-6 w-7 shrink-0 bg-gradient-to-br from-[#ffb000] to-[#ffd166] shadow-[0_0_16px_rgba(255,176,0,0.35)] transition-transform duration-150 group-hover:scale-105" />
+          <span className="hex h-6 w-7 shrink-0 bg-[#ffb000] transition-transform duration-150 group-hover:scale-105" />
           {!isDesktopCollapsed && (
             <div>
               <span className="font-display block text-lg font-bold leading-none tracking-tight">HiveFive</span>
@@ -219,14 +219,14 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
                       {active && (
                         <span
                           aria-hidden="true"
-                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[#ffb000] shadow-[0_0_8px_rgba(255,176,0,0.6)]"
+                          className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r bg-[var(--accent)]"
                         />
                       )}
                       <Icon
                         size={16}
                         className={`shrink-0 transition-transform duration-150 group-hover:scale-110 ${
-                          isBell ? "hf-bell-ring text-[#ffb000]" : ""
-                        }`}
+                          active ? "text-[var(--accent)]" : ""
+                        } ${isBell ? "hf-bell-ring text-[var(--accent)]" : ""}`}
                       />
                       {!isDesktopCollapsed && <span className="truncate">{label}</span>}
                       {k === "notifications" && unread > 0 && !isDesktopCollapsed && (
@@ -253,7 +253,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
           className={`hf-nav-item group ${isDesktopCollapsed ? "justify-center px-2" : ""}`}
         >
           {isDark ? (
-            <Sun size={16} className="shrink-0 text-[#ffb000] transition-transform group-hover:rotate-45" />
+            <Sun size={16} className="shrink-0 text-[var(--accent-2)] transition-transform group-hover:rotate-45" />
           ) : (
             <Moon size={16} className="shrink-0 transition-transform group-hover:-rotate-12" />
           )}
@@ -306,14 +306,14 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
           aria-hidden="true"
           className="pointer-events-none fixed inset-x-0 top-0 z-50 h-0.5 overflow-hidden bg-[var(--soft)]"
         >
-          <div className="hf-nav-progress h-full w-full bg-gradient-to-r from-[#ffb000] via-[#ffd166] to-[#ffb000]" />
+          <div className="hf-nav-progress h-full w-full bg-gradient-to-r from-[var(--accent)] via-[var(--accent-2)] to-[var(--accent)]" />
         </div>
       )}
 
       {/* Mobile sticky top bar */}
       <header className="hf-glass sticky top-0 z-30 flex h-14 items-center justify-between border-b border-[var(--line)] px-4 md:hidden">
         <Link href="/" aria-label="HiveFive home" className="font-display flex items-center gap-2 text-lg font-bold">
-          <span className="hex h-5 w-6 bg-gradient-to-br from-[#ffb000] to-[#ffd166]" />
+          <span className="hex h-5 w-6 bg-[#ffb000]" />
           <span>HiveFive</span>
         </Link>
         <div className="flex items-center gap-1">
@@ -322,7 +322,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
             aria-label="Notifications"
             className="relative rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card-muted)] hover:text-[var(--fg)]"
           >
-            <Bell size={19} className={unread > 0 ? "hf-bell-ring text-[#ffb000]" : ""} />
+            <Bell size={19} className={unread > 0 ? "hf-bell-ring text-[var(--accent)]" : ""} />
             {unread > 0 && <span className="absolute right-1.5 top-1.5 flex h-2 w-2 rounded-full bg-red-600" />}
           </Link>
           <button
@@ -331,7 +331,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
             aria-label="Toggle theme"
             className="rounded-lg p-2 text-[var(--muted)] hover:bg-[var(--card-muted)] hover:text-[var(--fg)]"
           >
-            {isDark ? <Sun size={19} className="text-[#ffb000]" /> : <Moon size={19} />}
+            {isDark ? <Sun size={19} className="text-[var(--accent-2)]" /> : <Moon size={19} />}
           </button>
           <button
             type="button"

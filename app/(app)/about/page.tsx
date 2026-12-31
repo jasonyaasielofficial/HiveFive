@@ -37,7 +37,7 @@ export default function AboutPage() {
         />
         <div className="relative max-w-2xl">
           <span className="mb-4 inline-flex items-center gap-2 rounded-full border border-[var(--accent)]/25 bg-[var(--soft)] px-3 py-1 text-xs font-semibold text-[var(--soft-fg)]">
-            <span className="hex h-3 w-3 bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)]" />
+            <span className="hex h-3 w-3 bg-[#ffb000]" />
             Everything happening. Everyone connected.
           </span>
           <h1 className="font-display text-3xl font-bold tracking-tight sm:text-4xl">

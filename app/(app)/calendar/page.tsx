@@ -257,7 +257,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <div
                     key={d}
                     className={`min-h-28 min-w-0 p-2 transition-colors ${!inMonth ? "bg-[var(--card-muted)]/40 opacity-50" : ""} ${
-                      isToday ? "bg-[var(--soft)]" : isSelected ? "bg-[#ffb000]/[0.05] ring-1 ring-inset ring-[#ffb000]/50" : ""
+                      isToday ? "bg-[var(--soft)]" : isSelected ? "bg-[var(--soft)]/50 ring-1 ring-inset ring-[var(--accent)]/50" : ""
                     }`}
                   >
                     <div className="mb-1 flex items-center justify-between">

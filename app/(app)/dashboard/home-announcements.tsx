@@ -128,7 +128,7 @@ export default function HomeAnnouncements({
                       {isRead ? "Read" : "Unread"}
                     </span>
                   </div>
-                  <p className="whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">
+                  <p className="min-w-0 break-words whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">
                     <LinkifiedText text={a.body} />
                   </p>
                   <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">

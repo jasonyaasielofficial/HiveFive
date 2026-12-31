@@ -7,91 +7,119 @@
 
 :root {
   color-scheme: light;
-  --bg: #f8f9fb;
-  --fg: #101116;
+  --bg: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --fg: #172033;
   --card: #ffffff;
-  --card-muted: #f1f3f7;
-  --line: #e4e7ee;
-  --muted: #5c6374;
-  --accent: #ffb000;
-  --accent-hover: #ffc033;
-  --accent-fg: #101116;
-  --accent-2: #f59e0b;
-  --soft: rgba(255, 176, 0, 0.14);
-  --soft-fg: #9a5b00;
-  --glass: rgba(255, 255, 255, 0.78);
-  --glass-border: rgba(16, 17, 22, 0.08);
-  --glow-1: rgba(255, 176, 0, 0.09);
-  --glow-2: rgba(255, 192, 51, 0.07);
+  --card-muted: #f1f5f9;
+  --line: #e2e8f0;
+  --muted: #64748b;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-fg: #ffffff;
+  --accent-2: #0284c7;
+  --highlight: #8b5cf6;
+  --soft: rgba(124, 58, 237, 0.1);
+  --soft-fg: #6d28d9;
+  --glass: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(23, 32, 51, 0.08);
+  --glow-1: rgba(124, 58, 237, 0.06);
+  --glow-2: rgba(2, 132, 199, 0.05);
+  --brand-gold: #ffb000;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #e11d48;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
-    --bg: #101116;
-    --fg: #f4f5f8;
-    --card: #181a24;
-    --card-muted: #202331;
-    --line: #272b3b;
-    --muted: #98a0b3;
-    --accent: #ffb000;
-    --accent-hover: #ffc033;
-    --accent-fg: #101116;
-    --accent-2: #ffd166;
-    --soft: rgba(255, 176, 0, 0.15);
-    --soft-fg: #ffd166;
-    --glass: rgba(24, 26, 36, 0.74);
-    --glass-border: rgba(255, 255, 255, 0.09);
-    --glow-1: rgba(255, 176, 0, 0.1);
-    --glow-2: rgba(255, 209, 102, 0.06);
+    --bg: #0b0d17;
+    --bg-secondary: #111426;
+    --fg: #f8fafc;
+    --card: #171b30;
+    --card-muted: #1d2340;
+    --line: #29304a;
+    --muted: #94a3b8;
+    --accent: #8b5cf6;
+    --accent-hover: #a78bfa;
+    --accent-fg: #ffffff;
+    --accent-2: #38bdf8;
+    --highlight: #a78bfa;
+    --soft: rgba(139, 92, 246, 0.16);
+    --soft-fg: #c4b5fd;
+    --glass: rgba(17, 20, 38, 0.82);
+    --glass-border: rgba(148, 163, 184, 0.12);
+    --glow-1: rgba(139, 92, 246, 0.09);
+    --glow-2: rgba(56, 189, 248, 0.06);
+    --brand-gold: #ffb000;
+    --success: #34d399;
+    --warning: #fbbf24;
+    --danger: #fb7185;
   }
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #101116;
-  --fg: #f4f5f8;
-  --card: #181a24;
-  --card-muted: #202331;
-  --line: #272b3b;
-  --muted: #98a0b3;
-  --accent: #ffb000;
-  --accent-hover: #ffc033;
-  --accent-fg: #101116;
-  --accent-2: #ffd166;
-  --soft: rgba(255, 176, 0, 0.15);
-  --soft-fg: #ffd166;
-  --glass: rgba(24, 26, 36, 0.74);
-  --glass-border: rgba(255, 255, 255, 0.09);
-  --glow-1: rgba(255, 176, 0, 0.1);
-  --glow-2: rgba(255, 209, 102, 0.06);
+  --bg: #0b0d17;
+  --bg-secondary: #111426;
+  --fg: #f8fafc;
+  --card: #171b30;
+  --card-muted: #1d2340;
+  --line: #29304a;
+  --muted: #94a3b8;
+  --accent: #8b5cf6;
+  --accent-hover: #a78bfa;
+  --accent-fg: #ffffff;
+  --accent-2: #38bdf8;
+  --highlight: #a78bfa;
+  --soft: rgba(139, 92, 246, 0.16);
+  --soft-fg: #c4b5fd;
+  --glass: rgba(17, 20, 38, 0.82);
+  --glass-border: rgba(148, 163, 184, 0.12);
+  --glow-1: rgba(139, 92, 246, 0.09);
+  --glow-2: rgba(56, 189, 248, 0.06);
+  --brand-gold: #ffb000;
+  --success: #34d399;
+  --warning: #fbbf24;
+  --danger: #fb7185;
 }
 
 :root[data-theme="light"] {
   color-scheme: light;
-  --bg: #f8f9fb;
-  --fg: #101116;
+  --bg: #f8fafc;
+  --bg-secondary: #f1f5f9;
+  --fg: #172033;
   --card: #ffffff;
-  --card-muted: #f1f3f7;
-  --line: #e4e7ee;
-  --muted: #5c6374;
-  --accent: #ffb000;
-  --accent-hover: #ffc033;
-  --accent-fg: #101116;
-  --accent-2: #f59e0b;
-  --soft: rgba(255, 176, 0, 0.14);
-  --soft-fg: #9a5b00;
-  --glass: rgba(255, 255, 255, 0.78);
-  --glass-border: rgba(16, 17, 22, 0.08);
-  --glow-1: rgba(255, 176, 0, 0.09);
-  --glow-2: rgba(255, 192, 51, 0.07);
+  --card-muted: #f1f5f9;
+  --line: #e2e8f0;
+  --muted: #64748b;
+  --accent: #7c3aed;
+  --accent-hover: #6d28d9;
+  --accent-fg: #ffffff;
+  --accent-2: #0284c7;
+  --highlight: #8b5cf6;
+  --soft: rgba(124, 58, 237, 0.1);
+  --soft-fg: #6d28d9;
+  --glass: rgba(255, 255, 255, 0.84);
+  --glass-border: rgba(23, 32, 51, 0.08);
+  --glow-1: rgba(124, 58, 237, 0.06);
+  --glow-2: rgba(2, 132, 199, 0.05);
+  --brand-gold: #ffb000;
+  --success: #10b981;
+  --warning: #f59e0b;
+  --danger: #e11d48;
+}
+
+html, body {
+  overflow-x: hidden;
 }
 
 body {
   background-color: var(--bg);
   background-image:
-    radial-gradient(52rem 34rem at 12% -6%, var(--glow-1), transparent 70%),
-    radial-gradient(46rem 30rem at 92% 4%, var(--glow-2), transparent 70%);
+    radial-gradient(50rem 32rem at 10% -6%, var(--glow-1), transparent 70%),
+    radial-gradient(42rem 28rem at 92% 4%, var(--glow-2), transparent 70%);
   background-repeat: no-repeat;
   color: var(--fg);
   font-family: var(--font-sans);
@@ -121,7 +149,7 @@ body {
 @keyframes hf-fade-up {
   from {
     opacity: 0;
-    transform: translateY(10px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -132,13 +160,11 @@ body {
 @keyframes hf-char-in {
   from {
     opacity: 0;
-    transform: translateY(0.4em) scale(0.96);
-    filter: blur(4px);
+    transform: translateY(0.35em);
   }
   to {
     opacity: 1;
-    transform: translateY(0) scale(1);
-    filter: blur(0);
+    transform: translateY(0);
   }
 }
 
@@ -147,7 +173,7 @@ body {
     transform: translate3d(0, 0, 0);
   }
   50% {
-    transform: translate3d(0, -6px, 12px);
+    transform: translate3d(0, -5px, 10px);
   }
 }
 
@@ -159,12 +185,12 @@ body {
 }
 
 .hf-fade-up {
-  animation: hf-fade-up 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: hf-fade-up 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .hf-char {
   display: inline-block;
-  animation: hf-char-in 0.45s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: hf-char-in 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 .hf-hex-float {
@@ -181,7 +207,9 @@ body {
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 1rem;
-    box-shadow: 0 1px 2px rgba(16, 17, 22, 0.06), 0 8px 24px -16px rgba(16, 17, 22, 0.25);
+    min-width: 0;
+    overflow-wrap: anywhere;
+    box-shadow: 0 1px 2px rgba(11, 13, 23, 0.08), 0 8px 24px -16px rgba(11, 13, 23, 0.3);
     transition: border-color 0.14s cubic-bezier(0.2, 0, 0, 1), transform 0.14s cubic-bezier(0.2, 0, 0, 1);
   }
 
@@ -194,6 +222,7 @@ body {
 
   .hf-input {
     width: 100%;
+    min-width: 0;
     background: var(--card);
     border: 1px solid var(--line);
     border-radius: 0.625rem;
@@ -214,19 +243,20 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    background: linear-gradient(135deg, #ffb000 0%, #ffc033 100%);
-    color: #101116;
+    background: var(--accent);
+    color: var(--accent-fg);
     font-weight: 600;
     font-size: 0.875rem;
     padding: 0.5rem 1rem;
     border-radius: 0.65rem;
-    box-shadow: 0 4px 14px rgba(255, 176, 0, 0.22);
-    transition: filter 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+    box-shadow: 0 2px 10px rgba(139, 92, 246, 0.22);
+    transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
+    max-width: 100%;
   }
 
   .hf-btn-primary:hover {
-    filter: brightness(1.06);
+    background: var(--accent-hover);
     transform: translateY(-1px);
   }
 
@@ -248,6 +278,7 @@ body {
     border-radius: 0.65rem;
     transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), border-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
+    max-width: 100%;
   }
 
   .hf-btn-secondary:hover {
@@ -265,19 +296,20 @@ body {
     align-items: center;
     justify-content: center;
     gap: 0.4rem;
-    background: rgba(239, 68, 68, 0.1);
-    color: #ef4444;
-    border: 1px solid rgba(239, 68, 68, 0.25);
+    background: rgba(251, 113, 133, 0.12);
+    color: var(--danger);
+    border: 1px solid rgba(251, 113, 133, 0.28);
     font-weight: 600;
     font-size: 0.85rem;
     padding: 0.45rem 0.9rem;
     border-radius: 0.65rem;
     transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
+    max-width: 100%;
   }
 
   .hf-btn-danger:hover {
-    background: rgba(239, 68, 68, 0.18);
+    background: rgba(251, 113, 133, 0.2);
     transform: translateY(-1px);
   }
 
@@ -294,9 +326,10 @@ body {
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--muted);
-    transition: background-color 0.1s ease, color 0.1s ease, transform 0.1s ease;
+    transition: background-color 0.1s ease, color 0.1s ease;
     text-align: left;
     width: 100%;
+    min-width: 0;
     cursor: pointer;
   }
 

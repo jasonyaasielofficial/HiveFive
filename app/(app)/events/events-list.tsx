@@ -110,7 +110,7 @@ export default function EventsList({
                       </span>
                     )}
                   </div>
-                  <h2 className="font-display text-base font-bold leading-snug group-hover:text-[var(--accent)]">
+                  <h2 className="font-display break-words text-base font-bold leading-snug group-hover:text-[var(--accent)]">
                     {e.title}
                   </h2>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[var(--muted)]">

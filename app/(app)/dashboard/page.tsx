@@ -56,9 +56,9 @@ function getUrgency(daysLeft: number) {
   if (daysLeft === 1)
     return { label: "Urgent · 1d left", badge: "bg-orange-500/15 text-orange-500", bar: "bg-orange-500 w-4/5", hex: "bg-orange-500 text-white" };
   if (daysLeft === 2)
-    return { label: "Important · 2d left", badge: "bg-[var(--soft)] text-[var(--soft-fg)]", bar: "bg-[#ffb000] w-3/5", hex: "bg-[#ffb000] text-[#101116]" };
+    return { label: "Important · 2d left", badge: "bg-[var(--soft)] text-[var(--soft-fg)]", bar: "bg-[var(--accent)] w-3/5", hex: "bg-[var(--accent)] text-[var(--accent-fg)]" };
   if (daysLeft <= 7)
-    return { label: `Upcoming · ${daysLeft}d left`, badge: "bg-blue-500/15 text-blue-500", bar: "bg-blue-500 w-2/5", hex: "bg-blue-500/20 text-blue-500" };
+    return { label: `Upcoming · ${daysLeft}d left`, badge: "bg-sky-500/15 text-sky-500 dark:text-sky-400", bar: "bg-sky-500 w-2/5", hex: "bg-sky-500/20 text-sky-600 dark:text-sky-300" };
   return { label: `Normal · ${daysLeft}d left`, badge: "bg-[var(--card-muted)] text-[var(--muted)]", bar: "bg-[var(--muted)]/40 w-1/5", hex: "bg-[var(--card-muted)] text-[var(--fg)]" };
 }
 
@@ -183,15 +183,15 @@ export default async function Dashboard() {
       {/* BENTO ROW 1: Large Hero Card + 4 Small KPI Cards */}
       <section aria-label="Workspace overview" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* LARGE HERO CARD */}
-        <div className="hf-card relative overflow-hidden p-6 sm:p-7 lg:col-span-8">
+        <div className="hf-card relative min-w-0 overflow-hidden p-5 sm:p-7 lg:col-span-8">
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[#ffb000]/12 blur-3xl"
+            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[var(--accent)]/12 blur-3xl"
           />
           <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1 space-y-4">
               <div>
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#ffb000]/25 bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/25 bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                   <Sparkles size={11} />
                   {formattedDate}
                 </span>
@@ -222,13 +222,13 @@ export default async function Dashboard() {
                 {nearestDeadline && nearestDeadlineIso ? (
                   <Link
                     href={`/events/${nearestDeadline.id}`}
-                    className="group rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/55 p-3 transition hover:border-[#ffb000]/50"
+                    className="group min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/55 p-3 transition hover:border-[var(--accent)]/50"
                   >
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                      <Clock size={12} className="text-[#ffb000]" />
+                      <Clock size={12} className="shrink-0 text-[var(--accent)]" />
                       Nearest Deadline
                     </p>
-                    <p className="mt-1 truncate text-sm font-semibold group-hover:text-[#ffb000]">
+                    <p className="mt-1 truncate text-sm font-semibold group-hover:text-[var(--accent)]">
                       {nearestDeadline.title}
                     </p>
                     <div className="mt-2">
@@ -236,9 +236,9 @@ export default async function Dashboard() {
                     </div>
                   </Link>
                 ) : (
-                  <div className="rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3">
+                  <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3">
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                      <Clock size={12} className="text-[#ffb000]" />
+                      <Clock size={12} className="shrink-0 text-[var(--accent)]" />
                       Nearest Deadline
                     </p>
                     <p className="mt-1.5 text-sm font-medium text-[var(--muted)]">All caught up — no active deadlines.</p>
@@ -248,23 +248,23 @@ export default async function Dashboard() {
                 {featuredEvent ? (
                   <Link
                     href={`/events/${featuredEvent.id}`}
-                    className="group rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/55 p-3 transition hover:border-[#ffb000]/50"
+                    className="group min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/55 p-3 transition hover:border-[var(--accent)]/50"
                   >
                     <p className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">
-                      <CalendarClock size={12} className="text-[#ffb000]" />
+                      <CalendarClock size={12} className="shrink-0 text-[var(--accent-2)]" />
                       Next Upcoming Event
                     </p>
-                    <p className="mt-1 truncate text-sm font-semibold group-hover:text-[#ffb000]">
+                    <p className="mt-1 truncate text-sm font-semibold group-hover:text-[var(--accent)]">
                       {featuredEvent.title}
                     </p>
-                    <p className="mt-1.5 text-xs text-[var(--muted)]">
+                    <p className="mt-1.5 truncate text-xs text-[var(--muted)]">
                       {featuredEvent.start_date}
                       {featuredEvent.start_time && ` · ${featuredEvent.start_time.slice(0, 5)}`}
                       {featuredEvent.projects?.name && ` · ${featuredEvent.projects.name}`}
                     </p>
                   </Link>
                 ) : (
-                  <div className="rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3">
+                  <div className="min-w-0 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3">
                     <p className="text-[11px] font-semibold uppercase tracking-wider text-[var(--muted)]">Next Event</p>
                     <p className="mt-1.5 text-sm font-medium text-[var(--muted)]">No upcoming events scheduled.</p>
                   </div>
@@ -278,17 +278,17 @@ export default async function Dashboard() {
         </div>
 
         {/* 4 SMALL KPI BENTO CARDS */}
-        <div className="grid grid-cols-2 gap-3 lg:col-span-4">
+        <div className="grid min-w-0 grid-cols-2 gap-3 lg:col-span-4">
           {smallKpis.map(({ label, value, sub, href, icon: Icon }, i) => (
             <Link
               key={label}
               href={href}
               style={{ animationDelay: `${i * 60}ms` }}
-              className="hf-card hf-fade-up group flex flex-col justify-between p-4 hover:-translate-y-0.5 hover:border-[#ffb000]/50"
+              className="hf-card hf-fade-up group flex min-w-0 flex-col justify-between p-4 hover:-translate-y-0.5 hover:border-[var(--accent)]/50"
             >
               <div className="flex items-center justify-between gap-2">
                 <span className="truncate text-xs font-medium text-[var(--muted)]">{label}</span>
-                <span className="rounded-lg bg-[var(--soft)] p-1.5 text-[#ffb000] transition-transform group-hover:scale-110">
+                <span className="shrink-0 rounded-lg bg-[var(--soft)] p-1.5 text-[var(--accent)] transition-transform group-hover:scale-110">
                   <Icon size={14} />
                 </span>
               </div>
@@ -312,12 +312,12 @@ export default async function Dashboard() {
         <div className="min-w-0 space-y-6 lg:col-span-7">
           {/* My Deadlines (Medium Card) */}
           <section className="hf-card p-5">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-                <Clock size={17} className="text-[#ffb000]" />
+                <Clock size={17} className="shrink-0 text-[var(--accent)]" />
                 My Deadlines
               </h2>
-              <Link href="/events?show=deadlines" className="text-xs font-semibold text-[#ffb000] hover:underline">
+              <Link href="/events?show=deadlines" className="shrink-0 text-xs font-semibold text-[var(--accent)] hover:underline">
                 View all
               </Link>
             </div>
@@ -331,14 +331,14 @@ export default async function Dashboard() {
                     <li key={e.id}>
                       <Link
                         href={`/events/${e.id}`}
-                        className="group block space-y-2.5 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[#ffb000]/50 hover:bg-[var(--card-muted)]/60"
+                        className="group block space-y-2.5 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[var(--accent)]/50 hover:bg-[var(--card-muted)]/60"
                       >
-                        <div className="flex items-start justify-between gap-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
                           <div className="min-w-0 flex-1 space-y-1">
                             <div className="flex flex-wrap items-center gap-1.5">
                               <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--card)] px-2 py-0.5 text-[11px] font-medium">
                                 <span
-                                  className="h-2 w-2 rounded-full"
+                                  className="h-2 w-2 shrink-0 rounded-full"
                                   style={{ backgroundColor: e.event_categories.color }}
                                 />
                                 {e.event_categories.name}
@@ -349,7 +349,7 @@ export default async function Dashboard() {
                                 </span>
                               )}
                             </div>
-                            <p className="font-semibold group-hover:text-[#ffb000]">{e.title}</p>
+                            <p className="break-words font-semibold group-hover:text-[var(--accent)]">{e.title}</p>
                             <p className="text-xs text-[var(--muted)]">
                               Due <strong className="text-[var(--fg)]">{deadlineDate}</strong>
                             </p>
@@ -375,12 +375,12 @@ export default async function Dashboard() {
 
           {/* Upcoming Events / Activities (Medium Card) */}
           <section className="hf-card p-5">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4 flex items-center justify-between gap-2">
               <h2 className="font-display flex items-center gap-2 text-lg font-bold">
-                <CalendarClock size={17} className="text-[#ffb000]" />
+                <CalendarClock size={17} className="shrink-0 text-[var(--accent-2)]" />
                 Upcoming Events &amp; Activities
               </h2>
-              <Link href="/events" className="text-xs font-semibold text-[#ffb000] hover:underline">
+              <Link href="/events" className="shrink-0 text-xs font-semibold text-[var(--accent)] hover:underline">
                 Browse all
               </Link>
             </div>
@@ -394,7 +394,7 @@ export default async function Dashboard() {
                     <li key={e.id}>
                       <Link
                         href={`/events/${e.id}`}
-                        className="group flex items-start gap-3.5 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[#ffb000]/50 hover:bg-[var(--card-muted)]/60"
+                        className="group flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[var(--accent)]/50 hover:bg-[var(--card-muted)]/60"
                       >
                         <span
                           className={`hex grid h-11 w-13 shrink-0 place-items-center text-xs font-bold ${urg.hex}`}
@@ -403,7 +403,7 @@ export default async function Dashboard() {
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
-                            <p className="font-semibold group-hover:text-[#ffb000]">{e.title}</p>
+                            <p className="break-words font-semibold group-hover:text-[var(--accent)]">{e.title}</p>
                             {badge && (
                               <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
                                 {badge}
@@ -447,12 +447,12 @@ export default async function Dashboard() {
         <aside className="min-w-0 space-y-6 lg:col-span-5">
           {/* My Projects */}
           <section className="hf-card p-5">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <h2 className="font-display flex items-center gap-2 text-base font-bold">
-                <FolderKanban size={16} className="text-[#ffb000]" />
+                <FolderKanban size={16} className="shrink-0 text-[var(--accent)]" />
                 My Projects
               </h2>
-              <Link href="/projects" className="text-xs font-semibold text-[#ffb000] hover:underline">
+              <Link href="/projects" className="shrink-0 text-xs font-semibold text-[var(--accent)] hover:underline">
                 Manage
               </Link>
             </div>
@@ -467,11 +467,11 @@ export default async function Dashboard() {
                     <li key={p.project_id}>
                       <Link
                         href={`/projects/${p.project_id}`}
-                        className="block rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3 transition hover:border-[#ffb000]/50"
+                        className="block rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3 transition hover:border-[var(--accent)]/50"
                       >
                         <div className="flex items-center justify-between gap-2">
                           <span className="flex min-w-0 items-center gap-2 font-semibold">
-                            <FolderKanban size={15} className="shrink-0 text-[#ffb000]" />
+                            <FolderKanban size={15} className="shrink-0 text-[var(--accent)]" />
                             <span className="truncate">{p.projects.name}</span>
                           </span>
                           <span className="shrink-0 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold capitalize text-emerald-600 dark:text-emerald-400">
@@ -509,9 +509,9 @@ export default async function Dashboard() {
 
           {/* Recent Notifications */}
           <section className="hf-card p-5">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display flex items-center gap-2 text-base font-bold">
-                <Bell size={16} className="text-[#ffb000]" />
+                <Bell size={16} className="shrink-0 text-[var(--accent)]" />
                 Notifications
               </h2>
               <div className="flex items-center gap-2">
@@ -527,7 +527,7 @@ export default async function Dashboard() {
                     </button>
                   </form>
                 )}
-                <Link href="/notifications" className="text-xs font-semibold text-[#ffb000] hover:underline">
+                <Link href="/notifications" className="text-xs font-semibold text-[var(--accent)] hover:underline">
                   View all
                 </Link>
               </div>
@@ -611,7 +611,7 @@ export default async function Dashboard() {
           {/* Project Activity Timeline */}
           <section className="hf-card p-5">
             <h2 className="font-display flex items-center gap-2 text-base font-bold">
-              <Activity size={16} className="text-[#ffb000]" />
+              <Activity size={16} className="shrink-0 text-[var(--accent-2)]" />
               Project Activity Timeline
             </h2>
             {logs.data?.length ? (
@@ -624,9 +624,9 @@ export default async function Dashboard() {
                     <li key={l.id} className="relative flex items-start justify-between gap-2">
                       <span
                         aria-hidden="true"
-                        className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-[var(--card)] bg-[#ffb000]"
+                        className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-[var(--card)] bg-[var(--accent)]"
                       />
-                      <span className="min-w-0 text-[var(--muted)]">
+                      <span className="min-w-0 break-words text-[var(--muted)]">
                         <strong className="text-[var(--fg)]">{actor}</strong> {l.action}
                       </span>
                       <span className="shrink-0 text-[11px] text-[var(--muted)]">{formatRelative(l.created_at)}</span>

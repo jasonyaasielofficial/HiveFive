@@ -1,27 +1,23 @@
 export default function Loading() {
   return (
     <div className="space-y-6 animate-pulse" role="status" aria-label="Loading your dashboard">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="h-8 w-44 rounded-lg bg-[var(--card-muted)]" />
-        <div className="flex gap-2">
-          <div className="h-9 w-28 rounded-lg bg-[var(--card-muted)]" />
-          <div className="h-9 w-28 rounded-lg bg-[var(--card-muted)]" />
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
+        <div className="hf-card h-64 lg:col-span-8" />
+        <div className="grid grid-cols-2 gap-3 lg:col-span-4">
+          <div className="hf-card h-30" />
+          <div className="hf-card h-30" />
+          <div className="hf-card h-30" />
+          <div className="hf-card h-30" />
         </div>
       </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-        {Array.from({ length: 5 }).map((_, i) => (
-          <div key={i} className="hf-card h-24 bg-[var(--card-muted)]/60" />
-        ))}
-      </div>
-      <div className="grid gap-6 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
-          <div className="h-6 w-52 rounded bg-[var(--card-muted)]" />
-          <div className="hf-card h-24" />
-          <div className="hf-card h-24" />
+      <div className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-4 lg:col-span-7">
+          <div className="hf-card h-48" />
+          <div className="hf-card h-48" />
         </div>
-        <div className="space-y-4">
-          <div className="hf-card h-36" />
+        <div className="space-y-4 lg:col-span-5">
           <div className="hf-card h-44" />
+          <div className="hf-card h-52" />
         </div>
       </div>
     </div>
