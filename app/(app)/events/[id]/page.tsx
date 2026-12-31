@@ -76,8 +76,27 @@ export default async function Page({
   const left = e.start_date
     ? Math.round((Date.parse((e.deadline_type && e.end_date) || e.start_date) - Date.parse(today())) / 86400000)
     : -1;
+  const deadlineUrgency =
+    e.deadline_type && e.start_date
+      ? left < 0
+        ? {
+            label: `Overdue · ${Math.abs(left)} day${Math.abs(left) === 1 ? "" : "s"}`,
+            style: "bg-red-600 text-white",
+          }
+        : left === 0
+          ? { label: "Due today", style: "bg-red-500/15 text-red-700 dark:text-red-300" }
+          : left < 3
+            ? { label: `Urgent · ${left} day${left === 1 ? "" : "s"} left`, style: "bg-orange-500/15 text-orange-700 dark:text-orange-300" }
+            : left < 7
+              ? { label: `Coming up · ${left} days left`, style: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
+              : { label: `${left} days left`, style: "bg-[var(--card-muted)] text-[var(--muted)]" }
+      : null;
+  const eventCountdown = !e.deadline_type && e.start_date && left >= 0 ? (left === 0 ? "Today" : `${left} days left`) : null;
 
   const count = (counts.data as { event_id: string; n: number }[] | null)?.find((c) => c.event_id === id)?.n ?? 0;
+  const registrationProgress = e.registration_limit && e.registration_limit > 0
+    ? Math.min(100, Math.round((count / e.registration_limit) * 100))
+    : null;
   const joined = regs.data?.some((r) => r.user_id === uid);
   const registeredIds = new Set((regs.data ?? []).map((r) => r.user_id));
   const invitedIds = new Set((eventInvites.data ?? []).map((invite) => invite.value).filter((userId) => !registeredIds.has(userId)));
@@ -112,13 +131,13 @@ export default async function Page({
       </div>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
+        <p role="status" className="rounded-xl border border-[var(--line)] bg-[var(--card)] px-4 py-3 text-sm font-medium">
           {msg}
         </p>
       )}
 
       <div className="hf-card overflow-hidden">
-        {e.banner_url && <img src={e.banner_url} alt="" className="max-h-64 w-full object-cover" />}
+        {e.banner_url && <img src={e.banner_url} alt="" className="max-h-72 w-full object-cover" />}
 
         <div className="space-y-5 p-5 sm:p-7">
           <div className="flex flex-wrap items-center gap-2">
@@ -136,9 +155,14 @@ export default async function Page({
                 {e.status}
               </span>
             )}
-            {left >= 0 && (
-              <span className="ml-auto rounded-full bg-[var(--soft)] px-3 py-1 text-xs font-bold text-[var(--soft-fg)]">
-                {left === 0 ? "Today" : `${left} days left`}
+            {(deadlineUrgency || eventCountdown) && (
+              <span
+                className={`ml-auto inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-bold ${
+                  deadlineUrgency?.style ?? "bg-[var(--soft)] text-[var(--soft-fg)]"
+                }`}
+              >
+                {deadlineUrgency && <Clock size={12} aria-hidden="true" />}
+                {deadlineUrgency?.label ?? eventCountdown}
               </span>
             )}
           </div>
@@ -220,10 +244,27 @@ export default async function Page({
           </div>
 
           {e.requires_registration && e.status === "published" && (
-            <p className="text-sm text-[var(--muted)]">
-              <span className="font-semibold text-[var(--fg)]">{count}</span> registered
-              {e.registration_limit && ` of ${e.registration_limit} places`}
-            </p>
+            <div className="space-y-2">
+              <p className="text-sm text-[var(--muted)]">
+                <span className="font-semibold tabular-nums text-[var(--fg)]">{count}</span> registered
+                {e.registration_limit && ` of ${e.registration_limit} places`}
+              </p>
+              {registrationProgress !== null && (
+                <div
+                  role="progressbar"
+                  aria-label="Event registration"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={registrationProgress}
+                  className="h-2 overflow-hidden rounded-full bg-[var(--card-muted)]"
+                >
+                  <div
+                    className="hf-progress-fill h-full rounded-full bg-[var(--accent)]"
+                    style={{ width: `${registrationProgress}%` }}
+                  />
+                </div>
+              )}
+            </div>
           )}
         </div>
       </div>
@@ -249,7 +290,17 @@ export default async function Page({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[var(--muted)]">No attachments yet.</p>
+            <div className="flex items-start gap-3 rounded-xl border border-dashed border-[var(--line)] p-4">
+              <FileText size={17} className="mt-0.5 shrink-0 text-[var(--muted)]" />
+              <div>
+                <p className="text-sm font-medium">No attachments yet</p>
+                <p className="mt-0.5 text-xs text-[var(--muted)]">
+                  {admin || e.created_by === uid
+                    ? "Add a schedule or supporting document for attendees."
+                    : "The organizer has not shared any files."}
+                </p>
+              </div>
+            </div>
           )}
           {(admin || e.created_by === uid) && (
             <form action={attach.bind(null, id)} className="flex flex-col gap-2.5 border-t border-[var(--line)] pt-4 sm:flex-row sm:items-center">

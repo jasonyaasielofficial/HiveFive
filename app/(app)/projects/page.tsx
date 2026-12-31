@@ -16,7 +16,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
   const { msg } = await searchParams;
   const state = (id: string) => mine.data?.find((m) => m.project_id === id)?.status;
   const label: Record<string, string> = { active: "Joined", pending: "Request pending", invited: "You’re invited" };
+  const statusStyle: Record<string, string> = {
+    active: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+    pending: "bg-amber-500/15 text-amber-800 dark:text-amber-300",
+    invited: "bg-[var(--soft)] text-[var(--soft-fg)]",
+  };
   const list = [...(projects.data ?? [])].sort((a, b) => Number(!state(a.id)) - Number(!state(b.id)));
+  const messageIsError = !!msg && msg !== "Saved." && msg !== "Project and all its events deleted.";
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -26,27 +32,34 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       </header>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
+        <p
+          role={messageIsError ? "alert" : "status"}
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
+            messageIsError
+              ? "border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300"
+              : "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          }`}
+        >
           {msg}
         </p>
       )}
 
       {list.length ? (
         <ul className="grid gap-3 sm:grid-cols-2">
-          {list.map((p) => {
+          {list.map((p, index) => {
             const st = state(p.id);
             return (
-              <li key={p.id} className="min-w-0">
+              <li key={p.id} className="hf-fade-up min-w-0" style={{ animationDelay: `${index * 55}ms` }}>
                 <Link
                   href={`/projects/${p.id}`}
-                  className="hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 transition hover:border-[var(--accent)]/60"
+                  className="hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 transition hover:-translate-y-0.5 hover:border-[var(--accent)]/60"
                 >
                   <div className="min-w-0 space-y-1.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <FolderKanban size={16} className="shrink-0 text-[var(--accent)]" />
                       <h2 className="font-semibold group-hover:text-[var(--accent)]">{p.name}</h2>
                       {st && (
-                        <span className="rounded-full bg-[var(--soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--soft-fg)]">
+                        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${statusStyle[st] ?? "bg-[var(--soft)] text-[var(--soft-fg)]"}`}>
                           {label[st]}
                         </span>
                       )}
@@ -62,7 +75,18 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           })}
         </ul>
       ) : (
-        <div className="hf-card p-8 text-center text-sm text-[var(--muted)]">No projects yet.</div>
+        <div className="hf-card flex flex-col items-center p-8 text-center">
+          <span className="rounded-2xl bg-[var(--soft)] p-3 text-[var(--accent)]">
+            <FolderKanban size={22} />
+          </span>
+          <h2 className="mt-3 font-display text-lg font-bold">No projects yet</h2>
+          <p className="mt-1 max-w-sm text-sm text-[var(--muted)]">
+            Projects bring members, announcements, and event schedules together in one place.
+          </p>
+          {admin.data && (
+            <p className="mt-2 text-sm text-[var(--muted)]">Use “Create a project” below to get started.</p>
+          )}
+        </div>
       )}
 
       {admin.data && (

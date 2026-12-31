@@ -50,7 +50,7 @@ export default function EventsBrowser({
 
   return (
     <>
-      <form className="hf-card grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-7">
+      <form aria-label="Filter events" className="hf-card grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-7">
         <div className="relative sm:col-span-2 lg:col-span-2">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
           <input
@@ -62,33 +62,48 @@ export default function EventsBrowser({
             aria-label="Search"
           />
         </div>
-        <select className="hf-input" name="category" defaultValue={initialFilters.category} aria-label="Category">
-          <option value="">All categories</option>
-          {categories.map((name) => (
-            <option key={name}>{name}</option>
-          ))}
-        </select>
-        <select className="hf-input" name="project" defaultValue={initialFilters.project} aria-label="Project">
-          <option value="">All projects</option>
-          {projects.map((project) => (
-            <option key={project.id} value={project.id}>
-              {project.name}
-            </option>
-          ))}
-        </select>
-        <input className="hf-input" type="date" name="date" defaultValue={initialFilters.date} aria-label="Date" />
-        <select className="hf-input" name="show" defaultValue={initialFilters.show} aria-label="Show">
-          <option value="">Upcoming</option>
-          <option value="deadlines">Deadlines</option>
-          <option value="all">All, including past</option>
-        </select>
-        <div className="flex gap-2">
-          <select className="hf-input" name="sort" defaultValue={initialFilters.sort} aria-label="Sort">
-            <option value="">By date</option>
-            <option value="recent">Recently added</option>
-            <option value="popular">Most registrations</option>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span>Category</span>
+          <select className="hf-input text-sm font-normal" name="category" defaultValue={initialFilters.category}>
+            <option value="">All categories</option>
+            {categories.map((name) => (
+              <option key={name}>{name}</option>
+            ))}
           </select>
-          <button type="submit" className="hf-btn-primary shrink-0 px-3.5">
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span>Project</span>
+          <select className="hf-input text-sm font-normal" name="project" defaultValue={initialFilters.project}>
+            <option value="">All projects</option>
+            {projects.map((project) => (
+              <option key={project.id} value={project.id}>
+                {project.name}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span>Date</span>
+          <input className="hf-input text-sm font-normal" type="date" name="date" defaultValue={initialFilters.date} />
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span>Show</span>
+          <select className="hf-input text-sm font-normal" name="show" defaultValue={initialFilters.show}>
+            <option value="">Upcoming</option>
+            <option value="deadlines">Deadlines</option>
+            <option value="all">All, including past</option>
+          </select>
+        </label>
+        <div className="flex gap-2">
+          <label className="grid min-w-0 flex-1 gap-1 text-xs font-semibold text-[var(--muted)]">
+            <span>Sort</span>
+            <select className="hf-input text-sm font-normal" name="sort" defaultValue={initialFilters.sort}>
+              <option value="">By date</option>
+              <option value="recent">Recently added</option>
+              <option value="popular">Most registrations</option>
+            </select>
+          </label>
+          <button type="submit" className="hf-btn-primary mt-auto shrink-0 self-end px-3.5">
             Apply
           </button>
         </div>

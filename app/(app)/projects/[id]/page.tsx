@@ -33,6 +33,7 @@ export default async function Page({
   const canCreateEvent = admin || p.coordinator_id === uid || all.some((m) => m.user_id === uid && m.status === "active");
   const name = (u: string) => people.data?.find((x) => x.id === u)?.full_name || "Unnamed member";
   const projectEvents = events.filter((e) => e.project_id === id && e.status !== "archived");
+  const messageIsError = !!msg && msg !== "Saved.";
 
   const btn = (text: string, act: "join" | "accept" | "approve" | "remove" | "add", user: string | null = null, primary = false) => (
     <form action={membership.bind(null, id, act, user)} className="inline">
@@ -50,7 +51,14 @@ export default async function Page({
       </div>
 
       {msg && (
-        <p role="status" className="rounded-xl border border-[var(--accent)]/40 bg-[var(--soft)] px-4 py-3 text-sm font-medium text-[var(--soft-fg)]">
+        <p
+          role={messageIsError ? "alert" : "status"}
+          className={`rounded-xl border px-4 py-3 text-sm font-medium ${
+            messageIsError
+              ? "border-red-500/35 bg-red-500/10 text-red-700 dark:text-red-300"
+              : "border-emerald-500/35 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          }`}
+        >
           {msg}
         </p>
       )}
@@ -64,6 +72,19 @@ export default async function Page({
               </span>
             )}
             <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{p.name}</h1>
+            {me && (
+              <span
+                className={`mt-2 inline-flex rounded-full px-2.5 py-1 text-xs font-semibold ${
+                  me === "active"
+                    ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                    : me === "pending"
+                      ? "bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                      : "bg-[var(--soft)] text-[var(--soft-fg)]"
+                }`}
+              >
+                {me === "active" ? "Joined" : me === "pending" ? "Request pending" : "Invitation received"}
+              </span>
+            )}
           </div>
           <div className="flex flex-wrap gap-2">
             {!me && btn(p.join_policy === "open" ? "Join project" : "Request to join", "join", null, true)}
@@ -148,7 +169,9 @@ export default async function Page({
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-[var(--muted)]">No announcements for this project yet.</p>
+            <p className="rounded-xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
+              No announcements for this project yet.
+            </p>
           )}
         </section>
       )}
@@ -169,7 +192,7 @@ export default async function Page({
         {projectEvents.length ? (
           <ul className="divide-y divide-[var(--line)]">
             {projectEvents.map((e) => (
-              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 first:pt-0 last:pb-0">
+              <li key={e.id} className="flex flex-wrap items-center justify-between gap-2 rounded-lg py-2.5 first:pt-0 last:pb-0">
                 <div className="min-w-0">
                   <Link href={`/events/${e.id}`} className="font-medium hover:text-[var(--accent)] hover:underline">
                     {e.title}
@@ -196,7 +219,9 @@ export default async function Page({
             ))}
           </ul>
         ) : (
-          <p className="text-sm text-[var(--muted)]">No events linked to this project yet.</p>
+          <p className="rounded-xl border border-dashed border-[var(--line)] p-4 text-sm text-[var(--muted)]">
+            No events linked to this project yet.
+          </p>
         )}
       </section>
 

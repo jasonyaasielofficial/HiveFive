@@ -72,14 +72,22 @@ export function AnimatedNumber({ value }: { value: number }) {
 }
 
 export function LiveCountdown({ targetIso }: { targetIso: string }) {
-  const [parts, setParts] = useState<{ d: number; h: number; m: number; s: number; past: boolean } | null>(null);
+  const [parts, setParts] = useState<{
+    d: number;
+    h: number;
+    m: number;
+    s: number;
+    past: boolean;
+    overdue: boolean;
+  } | null>(null);
 
   useEffect(() => {
     const targetMs = Date.parse(targetIso);
     const compute = () => {
       const diff = targetMs - Date.now();
       if (Number.isNaN(targetMs) || diff <= 0) {
-        setParts({ d: 0, h: 0, m: 0, s: 0, past: true });
+        const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
+        setParts({ d: 0, h: 0, m: 0, s: 0, past: true, overdue: targetIso.slice(0, 10) < today });
         return;
       }
       const totalSec = Math.floor(diff / 1000);
@@ -87,7 +95,7 @@ export function LiveCountdown({ targetIso }: { targetIso: string }) {
       const h = Math.floor((totalSec % 86400) / 3600);
       const m = Math.floor((totalSec % 3600) / 60);
       const s = totalSec % 60;
-      setParts({ d, h, m, s, past: false });
+      setParts({ d, h, m, s, past: false, overdue: false });
     };
     compute();
     const id = setInterval(compute, 1000);
@@ -105,7 +113,7 @@ export function LiveCountdown({ targetIso }: { targetIso: string }) {
   if (parts.past) {
     return (
       <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/15 px-3 py-1 text-xs font-bold text-red-500">
-        Due today
+        {parts.overdue ? "Overdue" : "Due today"}
       </span>
     );
   }
@@ -124,7 +132,9 @@ export function LiveCountdown({ targetIso }: { targetIso: string }) {
           key={String(unit)}
           className="flex items-baseline gap-0.5 rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/80 px-2 py-1"
         >
-          <span className="text-sm font-extrabold text-[var(--fg)] sm:text-base">{val}</span>
+          <span key={String(val)} className="hf-countdown-tick text-sm font-extrabold text-[var(--fg)] sm:text-base">
+            {val}
+          </span>
           <span className="text-[10px] font-semibold uppercase text-[var(--accent)]">{unit}</span>
         </div>
       ))}

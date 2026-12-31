@@ -68,10 +68,24 @@ export default function HomeAnnouncements({
     setConfirmTarget(null);
   };
 
-  if (!announcements.length) return null;
+  if (!announcements.length) {
+    return (
+      <section aria-label="Important Announcements" className="hf-card flex flex-wrap items-center justify-between gap-3 p-4">
+        <div>
+          <h2 className="font-display flex items-center gap-2 font-bold">
+            <Megaphone size={17} className="text-[var(--accent)]" />
+            Announcements
+          </h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">There are no announcements to catch up on.</p>
+        </div>
+        <Link href="/announcements" className="text-sm font-semibold text-[var(--accent)] hover:underline">
+          Browse announcements
+        </Link>
+      </section>
+    );
+  }
 
   const visible = hydrated ? announcements.filter((a) => !state.deleted.includes(a.id)) : announcements;
-  if (!visible.length) return null;
 
   return (
     <section aria-label="Important Announcements" className="space-y-3">
@@ -85,87 +99,97 @@ export default function HomeAnnouncements({
         </Link>
       </div>
 
-      <ul className="space-y-2.5">
-        {visible.map((a) => {
-          const isRead = hydrated && state.read.includes(a.id);
-          const isImportant = /important|urgent|deadline|mandatory|exam/i.test(`${a.title} ${a.body}`);
-          return (
-            <li
-              key={a.id}
-              className={`hf-card p-4 ${
-                isRead
-                  ? "opacity-80"
-                  : isImportant
-                    ? "border-[var(--accent)]/60 bg-[var(--soft)]"
-                    : "border-[var(--line)]"
-              }`}
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0 flex-1 space-y-1.5">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="font-semibold">{a.title}</h3>
-                    {a.project_id && a.project_name && (
-                      <Link
-                        href={`/projects/${a.project_id}`}
-                        className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--card-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+      {visible.length ? (
+        <ul className="space-y-2.5">
+          {visible.map((a, index) => {
+            const isRead = hydrated && state.read.includes(a.id);
+            const isImportant = /important|urgent|deadline|mandatory|exam/i.test(`${a.title} ${a.body}`);
+            return (
+              <li
+                key={a.id}
+                style={{ animationDelay: `${index * 55}ms` }}
+                className={`hf-card hf-fade-up p-4 ${
+                  isRead
+                    ? "opacity-80"
+                    : isImportant
+                      ? "border-[var(--accent)]/60 bg-[var(--soft)]"
+                      : "border-[var(--line)]"
+                }`}
+              >
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0 flex-1 space-y-1.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <h3 className="font-semibold">{a.title}</h3>
+                      {a.project_id && a.project_name && (
+                        <Link
+                          href={`/projects/${a.project_id}`}
+                          className="inline-flex items-center gap-1 rounded-full border border-[var(--line)] bg-[var(--card-muted)] px-2 py-0.5 text-[11px] font-semibold text-[var(--fg)] hover:border-[var(--accent)]"
+                        >
+                          <FolderKanban size={11} className="text-[var(--accent)]" />
+                          {a.project_name}
+                        </Link>
+                      )}
+                      {isImportant && (
+                        <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
+                          Important
+                        </span>
+                      )}
+                      <span
+                        className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
+                          isRead
+                            ? "bg-[var(--card-muted)] text-[var(--muted)]"
+                            : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
+                        }`}
                       >
-                        <FolderKanban size={11} className="text-[var(--accent)]" />
-                        {a.project_name}
-                      </Link>
-                    )}
-                    {isImportant && (
-                      <span className="rounded-full bg-[var(--soft)] px-2 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
-                        Important
+                        {isRead ? "Read" : "Unread"}
                       </span>
-                    )}
-                    <span
-                      className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                        isRead
-                          ? "bg-[var(--card-muted)] text-[var(--muted)]"
-                          : "bg-emerald-500/15 text-emerald-600 dark:text-emerald-400"
-                      }`}
-                    >
-                      {isRead ? "Read" : "Unread"}
-                    </span>
+                    </div>
+                    <p className="min-w-0 break-words whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">
+                      <LinkifiedText text={a.body} />
+                    </p>
+                    <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">
+                      <span className="inline-flex items-center gap-1">
+                        <User size={12} />
+                        {a.author_name}
+                      </span>
+                      <span>•</span>
+                      <span>{a.created_at.slice(0, 10)}</span>
+                    </p>
                   </div>
-                  <p className="min-w-0 break-words whitespace-pre-wrap text-sm leading-relaxed text-[var(--fg)]/90">
-                    <LinkifiedText text={a.body} />
-                  </p>
-                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">
-                    <span className="inline-flex items-center gap-1">
-                      <User size={12} />
-                      {a.author_name}
-                    </span>
-                    <span>•</span>
-                    <span>{a.created_at.slice(0, 10)}</span>
-                  </p>
-                </div>
 
-                <div className="flex shrink-0 items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => markRead(a.id)}
-                    disabled={isRead}
-                    className={`hf-btn-secondary py-1.5 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
-                  >
-                    <Check size={13} className={isRead ? "text-emerald-500" : ""} />
-                    {isRead ? "Read" : "Mark read"}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setConfirmTarget(a)}
-                    className="hf-btn-danger py-1.5 text-xs"
-                    aria-label={`Delete announcement ${a.title}`}
-                  >
-                    <Trash2 size={13} />
-                    Delete
-                  </button>
+                  <div className="flex shrink-0 items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => markRead(a.id)}
+                      disabled={isRead}
+                      className={`hf-btn-secondary py-1.5 text-xs ${isRead ? "cursor-default opacity-60" : ""}`}
+                    >
+                      <Check size={13} className={isRead ? "text-emerald-500" : ""} />
+                      {isRead ? "Read" : "Mark read"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setConfirmTarget(a)}
+                      className="hf-btn-danger py-1.5 text-xs"
+                      aria-label={`Delete announcement ${a.title}`}
+                    >
+                      <Trash2 size={13} />
+                      Delete
+                    </button>
+                  </div>
                 </div>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <p className="hf-card border-dashed p-5 text-sm text-[var(--muted)]">
+          You’ve cleared all announcements from this view.{" "}
+          <Link href="/announcements" className="font-semibold text-[var(--accent)] hover:underline">
+            Browse all announcements
+          </Link>
+        </p>
+      )}
 
       {confirmTarget && (
         <div

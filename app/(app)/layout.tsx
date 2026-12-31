@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { logout } from "@/app/actions";
 import { db, getUser } from "@/lib/supabase";
 import Nav from "./nav";
+import PageTransition from "./page-transition";
 import Toast from "./toast";
 
 export default async function Shell({ children }: { children: React.ReactNode }) {
@@ -30,7 +31,7 @@ export default async function Shell({ children }: { children: React.ReactNode })
       <main className="mx-auto flex w-full min-w-0 max-w-6xl flex-1 flex-col px-4 py-5 sm:px-6 md:px-8 md:py-7 lg:px-10">
         <div className="flex-1">
           {me?.status === "active" ? (
-            children
+            <PageTransition>{children}</PageTransition>
           ) : (
             <div className="hf-card max-w-lg p-6">
               <h1 className="font-display text-xl font-bold">Account unavailable</h1>

@@ -50,16 +50,39 @@ function formatRelative(iso: string) {
 
 function getUrgency(daysLeft: number) {
   if (daysLeft < 0)
-    return { label: "Overdue", badge: "bg-red-600 text-white", bar: "bg-red-600 w-full", hex: "bg-red-600 text-white" };
+    return {
+      label: `Overdue · ${Math.abs(daysLeft)}d`,
+      badge: "bg-red-600 text-white",
+      bar: "bg-red-600 w-full",
+      hex: "bg-red-600 text-white",
+    };
   if (daysLeft === 0)
-    return { label: "Due today", badge: "bg-red-500/15 text-red-500", bar: "bg-red-500 w-11/12", hex: "bg-red-600 text-white" };
-  if (daysLeft === 1)
-    return { label: "Urgent · 1d left", badge: "bg-orange-500/15 text-orange-500", bar: "bg-orange-500 w-4/5", hex: "bg-orange-500 text-white" };
-  if (daysLeft === 2)
-    return { label: "Important · 2d left", badge: "bg-[var(--soft)] text-[var(--soft-fg)]", bar: "bg-[var(--accent)] w-3/5", hex: "bg-[var(--accent)] text-[var(--accent-fg)]" };
-  if (daysLeft <= 7)
-    return { label: `Upcoming · ${daysLeft}d left`, badge: "bg-sky-500/15 text-sky-500 dark:text-sky-400", bar: "bg-sky-500 w-2/5", hex: "bg-sky-500/20 text-sky-600 dark:text-sky-300" };
-  return { label: `Normal · ${daysLeft}d left`, badge: "bg-[var(--card-muted)] text-[var(--muted)]", bar: "bg-[var(--muted)]/40 w-1/5", hex: "bg-[var(--card-muted)] text-[var(--fg)]" };
+    return {
+      label: "Due today",
+      badge: "bg-red-500/15 text-red-700 dark:text-red-300",
+      bar: "bg-red-500 w-11/12",
+      hex: "bg-red-600 text-white",
+    };
+  if (daysLeft < 3)
+    return {
+      label: `Urgent · ${daysLeft}d left`,
+      badge: "bg-orange-500/15 text-orange-700 dark:text-orange-300",
+      bar: "bg-orange-500 w-4/5",
+      hex: "bg-orange-500 text-white",
+    };
+  if (daysLeft < 7)
+    return {
+      label: `Coming up · ${daysLeft}d left`,
+      badge: "bg-sky-500/15 text-sky-700 dark:text-sky-300",
+      bar: "bg-sky-500 w-2/5",
+      hex: "bg-sky-500/20 text-sky-700 dark:text-sky-300",
+    };
+  return {
+    label: `Normal · ${daysLeft}d left`,
+    badge: "bg-[var(--card-muted)] text-[var(--muted)]",
+    bar: "bg-[var(--muted)]/40 w-1/5",
+    hex: "bg-[var(--card-muted)] text-[var(--fg)]",
+  };
 }
 
 export default async function Dashboard() {
@@ -84,7 +107,9 @@ export default async function Dashboard() {
       .select("*, event_categories(name,color), projects(name)")
       .eq("status", "published")
       .eq("date_precision", "exact")
-      .or(`end_date.gte.${today},and(end_date.is.null,start_date.gte.${today})`)
+      .or(
+        `end_date.gte.${today},and(end_date.is.null,start_date.gte.${today}),and(deadline_type.not.is.null,end_date.lt.${today}),and(deadline_type.not.is.null,end_date.is.null,start_date.lt.${today})`,
+      )
       .order("start_date"),
     supabase.from("project_members").select("project_id, status, projects(name)").eq("user_id", uid).eq("status", "active"),
     supabase.from("project_members").select("project_id").eq("user_id", uid).eq("status", "invited"),
@@ -139,6 +164,7 @@ export default async function Dashboard() {
   const projects = mem.data as unknown as { project_id: string; status: string; projects: { name: string } }[];
   const days = (d: string) => Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
   const due = (e: Ev) => days((e.deadline_type && e.end_date) || e.start_date);
+  const upcomingEvents = events.filter((e) => days(e.end_date || e.start_date) >= 0);
   const status = (e: Ev) =>
     reg.data.some((r) => r.event_id === e.id)
       ? "Registered"
@@ -159,7 +185,7 @@ export default async function Dashboard() {
   const nearestDeadlineIso = nearestDeadlineDate
     ? `${nearestDeadlineDate}T${nearestDeadline?.start_time ? nearestDeadline.start_time.slice(0, 8) : "23:59:59"}+05:30`
     : null;
-  const featuredEvent = events[0] ?? null;
+  const featuredEvent = upcomingEvents[0] ?? null;
 
   const smallKpis = [
     { label: "Notifications", value: unreadNotes.count ?? 0, sub: "Unread alerts", href: "/notifications", icon: Bell },
@@ -183,12 +209,12 @@ export default async function Dashboard() {
       {/* BENTO ROW 1: Large Hero Card + 4 Small KPI Cards */}
       <section aria-label="Workspace overview" className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         {/* LARGE HERO CARD */}
-        <div className="hf-card relative min-w-0 overflow-hidden p-5 sm:p-7 lg:col-span-8">
+        <div className="hf-card hf-honeycomb-shimmer relative min-w-0 overflow-hidden p-5 sm:p-7 lg:col-span-8">
           <div
             aria-hidden="true"
             className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-[var(--accent)]/12 blur-3xl"
           />
-          <div className="relative flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
+          <div className="relative z-10 flex flex-col justify-between gap-6 sm:flex-row sm:items-center">
             <div className="min-w-0 flex-1 space-y-4">
               <div>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--accent)]/25 bg-[var(--soft)] px-2.5 py-0.5 text-[11px] font-semibold text-[var(--soft-fg)]">
@@ -323,12 +349,12 @@ export default async function Dashboard() {
             </div>
             {deadlines.length ? (
               <ul className="space-y-2.5">
-                {deadlines.slice(0, 4).map((e) => {
+                {deadlines.slice(0, 4).map((e, index) => {
                   const n = due(e);
                   const urg = getUrgency(n);
                   const deadlineDate = (e.deadline_type && e.end_date) || e.start_date;
                   return (
-                    <li key={e.id}>
+                    <li key={e.id} className="hf-fade-up" style={{ animationDelay: `${index * 55}ms` }}>
                       <Link
                         href={`/events/${e.id}`}
                         className="group block space-y-2.5 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[var(--accent)]/50 hover:bg-[var(--card-muted)]/60"
@@ -359,7 +385,7 @@ export default async function Dashboard() {
                           </span>
                         </div>
                         <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--card)]">
-                          <div className={`h-full rounded-full ${urg.bar}`} />
+                          <div aria-hidden="true" className={`hf-progress-fill h-full rounded-full ${urg.bar}`} />
                         </div>
                       </Link>
                     </li>
@@ -384,14 +410,14 @@ export default async function Dashboard() {
                 Browse all
               </Link>
             </div>
-            {events.length ? (
+            {upcomingEvents.length ? (
               <ul className="space-y-2.5">
-                {events.slice(0, 5).map((e) => {
+                {upcomingEvents.slice(0, 5).map((e, index) => {
                   const n = due(e);
-                  const urg = getUrgency(n);
+                  const urg = getUrgency(e.deadline_type ? n : Math.max(n, 7));
                   const badge = status(e);
                   return (
-                    <li key={e.id}>
+                    <li key={e.id} className="hf-fade-up" style={{ animationDelay: `${index * 55}ms` }}>
                       <Link
                         href={`/events/${e.id}`}
                         className="group flex items-start gap-3 rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/35 p-3.5 transition hover:border-[var(--accent)]/50 hover:bg-[var(--card-muted)]/60"
@@ -399,7 +425,15 @@ export default async function Dashboard() {
                         <span
                           className={`hex grid h-11 w-13 shrink-0 place-items-center text-xs font-bold ${urg.hex}`}
                         >
-                          {n <= 0 ? (e.deadline_type ? "Today" : "Now") : `${n}d`}
+                          {n < 0
+                            ? e.deadline_type
+                              ? "Overdue"
+                              : "Now"
+                            : n === 0
+                              ? e.deadline_type
+                                ? "Today"
+                                : "Now"
+                              : `${n}d`}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
@@ -458,13 +492,13 @@ export default async function Dashboard() {
             </div>
             {projects.length ? (
               <ul className="mt-3 space-y-2.5">
-                {projects.map((p) => {
+                {projects.map((p, index) => {
                   const memberCount = allMembers.data?.filter((m) => m.project_id === p.project_id).length ?? 0;
-                  const projEvents = events.filter((e) => e.project_id === p.project_id);
+                  const projEvents = upcomingEvents.filter((e) => e.project_id === p.project_id);
                   const projDeadlines = projEvents.filter((e) => e.deadline_type).length;
                   const nextEv = projEvents[0];
                   return (
-                    <li key={p.project_id}>
+                    <li key={p.project_id} className="hf-fade-up" style={{ animationDelay: `${index * 55}ms` }}>
                       <Link
                         href={`/projects/${p.project_id}`}
                         className="block rounded-xl border border-[var(--line)] bg-[var(--card-muted)]/40 p-3 transition hover:border-[var(--accent)]/50"

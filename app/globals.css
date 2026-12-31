@@ -157,6 +157,46 @@ body {
   }
 }
 
+@keyframes hf-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes hf-honeycomb-sweep {
+  0%, 72%, 100% {
+    background-position: 200% 0, 0 0;
+  }
+  88% {
+    background-position: -20% 0, 0 0;
+  }
+}
+
+@keyframes hf-progress-in {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+
+@keyframes hf-countdown-tick {
+  from {
+    opacity: 0.5;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
 @keyframes hf-char-in {
   from {
     opacity: 0;
@@ -185,7 +225,46 @@ body {
 }
 
 .hf-fade-up {
-  animation: hf-fade-up 0.36s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: hf-fade-up 0.26s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hf-page-enter {
+  animation: hf-fade-up 0.24s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hf-toast-enter {
+  animation: hf-toast-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hf-honeycomb-shimmer {
+  position: relative;
+  isolation: isolate;
+}
+
+.hf-honeycomb-shimmer::before {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: inherit;
+  background-image:
+    linear-gradient(105deg, transparent 37%, rgba(255, 176, 0, 0.18) 49%, transparent 61%),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='56' viewBox='0 0 64 56'%3E%3Cpath d='M16 1h16l15 27-15 27H16L1 28 16 1Zm32 27h16l15 27-15 27H48L33 55 48 28Z' fill='none' stroke='%23ffb000' stroke-opacity='.16'/%3E%3C/svg%3E");
+  background-repeat: no-repeat, repeat;
+  background-size: 200% 100%, 64px 56px;
+  content: "";
+  opacity: 0.65;
+  pointer-events: none;
+  animation: hf-honeycomb-sweep 8s ease-in-out infinite;
+}
+
+.hf-progress-fill {
+  transform-origin: left center;
+  animation: hf-progress-in 0.42s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.hf-countdown-tick {
+  display: inline-block;
+  animation: hf-countdown-tick 0.22s ease-out both;
 }
 
 .hf-char {
@@ -210,7 +289,14 @@ body {
     min-width: 0;
     overflow-wrap: anywhere;
     box-shadow: 0 1px 2px rgba(11, 13, 23, 0.08), 0 8px 24px -16px rgba(11, 13, 23, 0.3);
-    transition: border-color 0.14s cubic-bezier(0.2, 0, 0, 1), transform 0.14s cubic-bezier(0.2, 0, 0, 1);
+    transition: border-color 0.2s cubic-bezier(0.2, 0, 0, 1), transform 0.2s cubic-bezier(0.2, 0, 0, 1);
+  }
+
+  @media (hover: hover) {
+    a.hf-card:hover,
+    button.hf-card:hover {
+      transform: translateY(-2px);
+    }
   }
 
   .hf-glass {
@@ -250,7 +336,7 @@ body {
     padding: 0.5rem 1rem;
     border-radius: 0.65rem;
     box-shadow: 0 2px 10px rgba(139, 92, 246, 0.22);
-    transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 0.18s cubic-bezier(0.2, 0, 0, 1), transform 0.18s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
     max-width: 100%;
   }
@@ -276,7 +362,7 @@ body {
     font-size: 0.85rem;
     padding: 0.45rem 0.9rem;
     border-radius: 0.65rem;
-    transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), border-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 0.18s cubic-bezier(0.2, 0, 0, 1), border-color 0.18s cubic-bezier(0.2, 0, 0, 1), transform 0.18s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
     max-width: 100%;
   }
@@ -303,7 +389,7 @@ body {
     font-size: 0.85rem;
     padding: 0.45rem 0.9rem;
     border-radius: 0.65rem;
-    transition: background-color 0.12s cubic-bezier(0.2, 0, 0, 1), transform 0.12s cubic-bezier(0.2, 0, 0, 1);
+    transition: background-color 0.18s cubic-bezier(0.2, 0, 0, 1), transform 0.18s cubic-bezier(0.2, 0, 0, 1);
     cursor: pointer;
     max-width: 100%;
   }
@@ -326,7 +412,7 @@ body {
     font-size: 0.875rem;
     font-weight: 500;
     color: var(--muted);
-    transition: background-color 0.1s ease, color 0.1s ease;
+    transition: background-color 0.18s ease, color 0.18s ease;
     text-align: left;
     width: 100%;
     min-width: 0;

@@ -22,12 +22,22 @@ export default function EventsList({
 
   if (!items.length) {
     return (
-      <div className="hf-card p-8 text-center">
-        <p className="font-medium">No events match your filters</p>
-        <p className="mt-1 text-sm text-[var(--muted)]">Try clearing some filters or create a new event.</p>
-        <Link href="/events" className="hf-btn-secondary mt-4">
-          Reset filters
-        </Link>
+      <div className="hf-card flex flex-col items-center p-8 text-center">
+        <span className="rounded-2xl bg-[var(--soft)] p-3 text-[var(--accent)]">
+          <Calendar size={22} />
+        </span>
+        <h2 className="mt-3 font-display text-lg font-bold">No events found</h2>
+        <p className="mt-1 max-w-sm text-sm text-[var(--muted)]">
+          Try changing or clearing your filters, or create an event for your community.
+        </p>
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          <Link href="/events" className="hf-btn-secondary">
+            Clear filters
+          </Link>
+          <Link href="/events/new" className="hf-btn-primary">
+            Create event
+          </Link>
+        </div>
       </div>
     );
   }
@@ -35,7 +45,7 @@ export default function EventsList({
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between">
-        <p className="text-xs font-medium text-[var(--muted)]">
+        <p aria-live="polite" className="text-xs font-medium text-[var(--muted)]">
           Showing <strong className="text-[var(--fg)]">{items.length}</strong> event{items.length === 1 ? "" : "s"}
         </p>
         <div className="inline-flex rounded-lg border border-[var(--line)] bg-[var(--card-muted)] p-0.5">
@@ -43,6 +53,7 @@ export default function EventsList({
             type="button"
             onClick={() => setLayout("grid")}
             aria-label="Grid view"
+            aria-pressed={layout === "grid"}
             className={`rounded-md p-1.5 transition ${
               layout === "grid" ? "bg-[var(--card)] text-[var(--fg)] shadow-xs" : "text-[var(--muted)] hover:text-[var(--fg)]"
             }`}
@@ -53,6 +64,7 @@ export default function EventsList({
             type="button"
             onClick={() => setLayout("list")}
             aria-label="List view"
+            aria-pressed={layout === "list"}
             className={`rounded-md p-1.5 transition ${
               layout === "list" ? "bg-[var(--card)] text-[var(--fg)] shadow-xs" : "text-[var(--muted)] hover:text-[var(--fg)]"
             }`}
@@ -63,12 +75,28 @@ export default function EventsList({
       </div>
 
       <ul className={layout === "grid" ? "grid gap-3 sm:grid-cols-2" : "space-y-2.5"}>
-        {items.map((e) => {
+        {items.map((e, index) => {
           const isRegistered = registeredSet.has(e.id);
           const deadlineDate = e.deadline_type ? e.end_date || e.start_date : null;
           const n = deadlineDate ? daysLeft(deadlineDate) : null;
+          const urgency =
+            n === null
+              ? null
+              : n < 0
+                ? { label: `Overdue · ${Math.abs(n)}d`, style: "bg-red-600 text-white" }
+                : n === 0
+                  ? { label: "Due today", style: "bg-red-500/15 text-red-700 dark:text-red-300" }
+                  : n < 3
+                    ? { label: `Urgent · ${n}d left`, style: "bg-orange-500/15 text-orange-700 dark:text-orange-300" }
+                    : n < 7
+                      ? { label: `Coming up · ${n}d left`, style: "bg-sky-500/15 text-sky-700 dark:text-sky-300" }
+                      : { label: `${n}d left`, style: "bg-[var(--card-muted)] text-[var(--muted)]" };
           return (
-            <li key={e.id} className="min-w-0">
+            <li
+              key={e.id}
+              className="hf-fade-up min-w-0"
+              style={{ animationDelay: `${Math.min(index, 6) * 45}ms` }}
+            >
               <Link
                 href={`/events/${e.id}`}
                 className={`hf-card group flex h-full min-w-0 items-start justify-between gap-3 p-4 hover:-translate-y-0.5 hover:border-[var(--accent)]/60 ${
@@ -92,16 +120,12 @@ export default function EventsList({
                         Registered
                       </span>
                     )}
-                    {n !== null && (
+                    {urgency && (
                       <span
-                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                          n <= 1
-                            ? "bg-red-500/15 text-red-500"
-                            : "bg-[var(--soft)] text-[var(--soft-fg)]"
-                        }`}
+                        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${urgency.style}`}
                       >
                         <Clock size={10} />
-                        {n < 0 ? "Closed" : n === 0 ? "Due today" : `${n}d left`}
+                        {urgency.label}
                       </span>
                     )}
                     {e.status !== "published" && (

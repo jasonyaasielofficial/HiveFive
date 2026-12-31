@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Bell,
   Bookmark,
@@ -81,6 +81,9 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
   const [collapsed, setCollapsed] = useState(false);
   const [isDark, setIsDark] = useState(false);
   const [pendingPath, setPendingPath] = useState<string | null>(null);
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const closeMenuRef = useRef<HTMLButtonElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     try {
@@ -96,6 +99,44 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
     setOpen(false);
     setPendingPath(null);
   }, [path]);
+
+  useEffect(() => {
+    if (!open) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    closeMenuRef.current?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setOpen(false);
+        return;
+      }
+      if (event.key !== "Tab") return;
+
+      const focusable = drawerRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])',
+      );
+      if (!focusable?.length) return;
+
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+      menuButtonRef.current?.focus();
+    };
+  }, [open]);
 
   const activePath = pendingPath ?? path;
   const isNavigating = pendingPath !== null && pendingPath !== path;
@@ -127,8 +168,8 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
       .map((p) => p[0]?.toUpperCase())
       .join("") || "HF";
 
-  const renderNavContent = (isDesktopCollapsed: boolean) => (
-    <div className="flex h-full flex-col">
+  const renderNavContent = (isDesktopCollapsed: boolean, isMobile = false) => (
+    <div className="flex h-full min-h-0 flex-col">
       <div
         className={`flex items-center border-b border-[var(--line)] py-3.5 ${
           isDesktopCollapsed ? "justify-center px-2" : "justify-between px-4"
@@ -163,14 +204,17 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
           </button>
         )}
 
-        <button
-          type="button"
-          onClick={() => setOpen(false)}
-          aria-label="Close menu"
-          className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--card-muted)] md:hidden"
-        >
-          <X size={18} />
-        </button>
+        {isMobile && (
+          <button
+            ref={closeMenuRef}
+            type="button"
+            onClick={() => setOpen(false)}
+            aria-label="Close menu"
+            className="rounded-lg p-1.5 text-[var(--muted)] hover:bg-[var(--card-muted)]"
+          >
+            <X size={18} />
+          </button>
+        )}
       </div>
 
       {isDesktopCollapsed && (
@@ -187,7 +231,10 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
         </div>
       )}
 
-      <nav aria-label="Main navigation" className="flex-1 space-y-4 overflow-y-auto px-2.5 py-4">
+      <nav
+        aria-label="Main navigation"
+        className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain px-2.5 py-4"
+      >
         {groups
           .filter((g) => !("adminOnly" in g && g.adminOnly) || admin)
           .map((group) => (
@@ -334,6 +381,7 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
             {isDark ? <Sun size={19} className="text-[var(--accent-2)]" /> : <Moon size={19} />}
           </button>
           <button
+            ref={menuButtonRef}
             type="button"
             onClick={() => setOpen(true)}
             aria-expanded={open}
@@ -346,18 +394,36 @@ export default function Nav({ unread, admin, userName, userRole, avatarUrl, logo
       </header>
 
       {/* Mobile slide-over drawer */}
-      {open && (
-        <div className="fixed inset-0 z-50 md:hidden" role="dialog" aria-modal="true" aria-label="Navigation menu">
-          <div className="fixed inset-0 bg-black/55 backdrop-blur-xs" onClick={() => setOpen(false)} />
-          <aside className="hf-glass fixed inset-y-0 left-0 z-50 w-72 max-w-[85vw] border-r border-[var(--line)] shadow-2xl">
-            {renderNavContent(false)}
+      <div
+        ref={drawerRef}
+        role="dialog"
+        aria-modal={open ? true : undefined}
+        aria-hidden={!open}
+        aria-label="Navigation menu"
+        inert={!open}
+        className={`fixed inset-0 z-50 transition-[opacity,visibility] duration-200 md:hidden ${
+          open ? "visible opacity-100" : "invisible opacity-0 delay-200"
+        }`}
+      >
+        <button
+          type="button"
+          aria-label="Close menu"
+          tabIndex={open ? 0 : -1}
+          onClick={() => setOpen(false)}
+          className="absolute inset-0 h-full w-full cursor-default bg-black/55 backdrop-blur-xs"
+        />
+        <aside
+          className={`hf-glass absolute inset-y-0 left-0 z-10 h-dvh w-72 max-w-[85vw] border-r border-[var(--line)] shadow-2xl transition-transform duration-200 ease-out ${
+            open ? "translate-x-0" : "-translate-x-full"
+          }`}
+        >
+          {renderNavContent(false, true)}
           </aside>
-        </div>
-      )}
+      </div>
 
       {/* Desktop sticky collapsible sidebar */}
       <aside
-        className={`hf-glass hidden md:sticky md:top-0 md:flex md:h-screen md:shrink-0 md:flex-col md:border-r md:border-[var(--line)] md:transition-[width] md:duration-200 ${
+        className={`hf-glass hidden overflow-hidden md:sticky md:top-0 md:flex md:h-dvh md:shrink-0 md:flex-col md:border-r md:border-[var(--line)] md:transition-[width] md:duration-200 ${
           collapsed ? "md:w-[74px]" : "md:w-64"
         }`}
       >
