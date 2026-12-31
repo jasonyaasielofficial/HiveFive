@@ -2,10 +2,9 @@
 import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { sendTransactionalEmail } from "@/lib/email";
+import { buildEventReminderEmail, sendTransactionalEmail } from "@/lib/email";
 import { db } from "@/lib/supabase";
 
-const escapeHtml = (value: string) => value.replace(/[&<>"]/g, (char) => `&#${char.charCodeAt(0)};`);
 const emailFailureMessage = (error: unknown) =>
   (error instanceof Error ? error.message : String(error))
     .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, "[email address]")
@@ -60,9 +59,11 @@ export async function changeEvent(id: string, action: "published" | "cancelled" 
   redirect(action === "delete" ? "/events" : `/events/${id}?msg=Event+updated.`);
 }
 
-export async function sendImmediateReminder(id: string) {
+export async function sendImmediateReminder(id: string, form: FormData) {
   const path = `/events/${encodeURIComponent(id)}`;
   const finish = (message: string): never => redirect(`${path}?msg=${encodeURIComponent(message)}`);
+  const recipientMode = String(form.get("recipient_mode") ?? "all");
+  if (recipientMode !== "all" && recipientMode !== "selected") return finish("Choose a valid reminder recipient option.");
   const supabase = await db();
   const { data: isAdmin, error: permissionError } = await supabase.rpc("is_admin");
   if (permissionError || !isAdmin) return finish("Only admins can send event reminders.");
@@ -81,7 +82,7 @@ export async function sendImmediateReminder(id: string) {
   });
   const { data: event, error: eventError } = await adminDb
     .from("events")
-    .select("title,description,start_date,end_date,start_time,end_time,deadline_type,venue,status,date_precision")
+    .select("title,description,start_date,end_date,start_time,end_time,deadline_type,venue,status,date_precision,project_id")
     .eq("id", id)
     .maybeSingle();
   if (eventError) return finish("Could not load this event.");
@@ -93,14 +94,71 @@ export async function sendImmediateReminder(id: string) {
     return finish("Only upcoming published events with an exact date can send reminders.");
   }
 
-  const { data: recipientIds, error: recipientsError } = await adminDb.rpc("reminder_recipients", { e_id: id });
+  let projectName: string | null = null;
+  if (event.project_id) {
+    const { data: project, error: projectError } = await adminDb
+      .from("projects")
+      .select("name")
+      .eq("id", event.project_id)
+      .maybeSingle();
+    if (projectError) return finish("Could not load project details.");
+    projectName = project?.name ?? null;
+  }
+
+  const { data: eligibleRecipientIds, error: recipientsError } = await adminDb.rpc("reminder_recipients", { e_id: id });
   if (recipientsError) return finish("Could not determine eligible reminder recipients.");
-  if (!recipientIds || recipientIds.length === 0) return finish("No eligible recipients. Check the event audience and email reminder preferences.");
+
+  const recipientIds = new Set<string>(eligibleRecipientIds ?? []);
+  const activeProjectMemberIds = new Set<string>();
+  if (event.project_id) {
+    const { data: projectMembers, error: projectMembersError } = await adminDb
+      .from("project_members")
+      .select("user_id")
+      .eq("project_id", event.project_id)
+      .eq("status", "active");
+    if (projectMembersError) return finish("Could not load active project members.");
+
+    const projectMemberIds = (projectMembers ?? []).map((member) => member.user_id);
+    if (projectMemberIds.length) {
+      const { data: activeMembers, error: activeMembersError } = await adminDb
+        .from("profiles")
+        .select("id")
+        .in("id", projectMemberIds)
+        .eq("status", "active");
+      if (activeMembersError) return finish("Could not load active project member profiles.");
+      activeMembers?.forEach((member) => {
+        activeProjectMemberIds.add(member.id);
+        recipientIds.add(member.id);
+      });
+    }
+  }
+
+  if (recipientMode === "selected") {
+    if (!event.project_id) return finish("Selected reminders are only available for project events.");
+    const selectedIds = [...new Set(form.getAll("recipients").map((value) => String(value).trim()))];
+    if (!selectedIds.length) return finish("Select at least one project member.");
+    if (selectedIds.some((userId) =>
+      !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(userId) || !activeProjectMemberIds.has(userId)
+    )) {
+      return finish("Select only active members assigned to this project.");
+    }
+    recipientIds.clear();
+    selectedIds.forEach((userId) => recipientIds.add(userId));
+  }
+
+  if (!recipientIds.size) {
+    return finish(
+      event.project_id
+        ? "No active project members or eligible event recipients were found."
+        : "No eligible event recipients were found.",
+    );
+  }
 
   const { data: recipients, error: profilesError } = await adminDb
     .from("profiles")
     .select("email")
-    .in("id", recipientIds);
+    .in("id", [...recipientIds])
+    .eq("status", "active");
   if (profilesError) return finish("Could not load recipient email addresses.");
   if (!recipients || recipients.length === 0) return finish("No eligible recipients have an email address.");
 
@@ -109,9 +167,16 @@ export async function sendImmediateReminder(id: string) {
   const daysLeft = Math.round((Date.parse(`${dueDate}T00:00:00Z`) - Date.parse(`${today}T00:00:00Z`)) / 86400000);
   const left = daysLeft === 0 ? "Today" : daysLeft === 1 ? "1 day left" : `${daysLeft} days left`;
   const link = `${siteUrl}/events/${id}`;
-  const html = `<h2 style="color:#2b1d45">HiveFive</h2><h3>${escapeHtml(event.title)}</h3><p><b>${dueDate}${time ? ` at ${time}` : ""} (Sri Lanka time). ${left}.</b></p>
-<p>${escapeHtml(event.description ?? "")}</p>${event.venue ? `<p>Venue: ${escapeHtml(event.venue)}</p>` : ""}
-<p><a href="${escapeHtml(link)}" style="background:#fbbf24;color:#000;padding:10px 18px;border-radius:8px">View event</a></p><p>${escapeHtml(link)}</p>`;
+  const html = buildEventReminderEmail({
+    title: event.title,
+    description: event.description,
+    dueDate,
+    time,
+    daysLeft: left,
+    project: projectName,
+    venue: event.venue,
+    eventUrl: link,
+  });
 
   let sent = 0;
   let failed = 0;

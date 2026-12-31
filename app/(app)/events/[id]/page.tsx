@@ -44,6 +44,28 @@ export default async function Page({
   ]);
   if (!e) notFound();
 
+  let reminderMembers: { id: string; full_name: string }[] = [];
+  if (admin && e.project_id) {
+    const { data: projectMembers, error: projectMembersError } = await supabase
+      .from("project_members")
+      .select("user_id")
+      .eq("project_id", e.project_id)
+      .eq("status", "active");
+    if (projectMembersError) throw new Error(`Could not load project members: ${projectMembersError.message}`);
+
+    const memberIds = (projectMembers ?? []).map((member) => member.user_id);
+    if (memberIds.length) {
+      const { data: members, error: membersError } = await supabase
+        .from("profiles")
+        .select("id,full_name")
+        .in("id", memberIds)
+        .eq("status", "active")
+        .order("full_name");
+      if (membersError) throw new Error(`Could not load active project members: ${membersError.message}`);
+      reminderMembers = members ?? [];
+    }
+  }
+
   const left = e.start_date
     ? Math.round((Date.parse((e.deadline_type && e.end_date) || e.start_date) - Date.parse(today())) / 86400000)
     : -1;
@@ -306,6 +328,7 @@ export default async function Page({
             {admin && e.status !== "archived" && actionBtn("Archive", "archived")}
             {admin && e.status === "published" && e.date_precision === "exact" && e.start_date && left >= 0 && (
               <form action={sendImmediateReminder.bind(null, id)}>
+                <input type="hidden" name="recipient_mode" value="all" />
                 <button className="hf-btn-primary">Remind now</button>
               </form>
             )}
@@ -314,6 +337,37 @@ export default async function Page({
               <div className="mt-2">{actionBtn("Yes, delete permanently", "delete", true)}</div>
             </details>
           </div>
+          {admin && e.status === "published" && e.date_precision === "exact" && e.start_date && left >= 0 && e.project_id && (
+            <div className="border-t border-[var(--line)] pt-4">
+              {reminderMembers.length ? (
+                <form action={sendImmediateReminder.bind(null, id)} className="space-y-3">
+                  <input type="hidden" name="recipient_mode" value="selected" />
+                  <fieldset>
+                    <legend className="text-sm font-semibold">Send reminder to selected project members</legend>
+                    <p className="mt-1 text-xs text-[var(--muted)]">
+                      Select only people who still need the reminder.
+                    </p>
+                    <div className="mt-2 grid max-h-56 gap-2 overflow-y-auto rounded-xl border border-[var(--line)] p-3 sm:grid-cols-2">
+                      {reminderMembers.map((member) => (
+                        <label key={member.id} className="flex items-center gap-2 text-sm">
+                          <input
+                            type="checkbox"
+                            name="recipients"
+                            value={member.id}
+                            className="h-4 w-4 accent-[var(--accent)]"
+                          />
+                          <span>{member.full_name || "Unnamed member"}</span>
+                        </label>
+                      ))}
+                    </div>
+                  </fieldset>
+                  <button type="submit" className="hf-btn-secondary">Send to selected</button>
+                </form>
+              ) : (
+                <p className="text-sm text-[var(--muted)]">There are no active project members to select.</p>
+              )}
+            </div>
+          )}
         </section>
       )}
 

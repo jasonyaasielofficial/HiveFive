@@ -1,8 +1,7 @@
 import { createClient } from "@supabase/supabase-js";
-import { sendTransactionalEmail } from "@/lib/email";
+import { buildEventReminderEmail, sendTransactionalEmail } from "@/lib/email";
 
 export const maxDuration = 300;
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
 const eventTime = (at: string | null) => {
   if (!at) return "";
   const [hour, minute] = at.slice(0, 5).split(":").map(Number);
@@ -28,9 +27,16 @@ export async function GET(req: Request) {
       await sendTransactionalEmail({
         to: r.email,
         subject: `HiveFive: ${r.title} (${left})`,
-        html: `<h2 style="color:#2b1d45">HiveFive</h2><h3>${esc(r.title)}</h3><p><b>${r.due}${time ? ` at ${time}` : ""} (Sri Lanka time). ${left}.</b></p>
-<p>${esc(r.description ?? "")}</p>${r.project ? `<p>Project: ${esc(r.project)}</p>` : ""}${r.venue ? `<p>Venue: ${esc(r.venue)}</p>` : ""}
-<p><a href="${link}" style="background:#fbbf24;color:#000;padding:10px 18px;border-radius:8px">View event</a></p><p>${link}</p>`,
+        html: buildEventReminderEmail({
+          title: r.title,
+          description: r.description,
+          dueDate: r.due,
+          time,
+          daysLeft: left,
+          project: r.project,
+          venue: r.venue,
+          eventUrl: link,
+        }),
       });
     } catch (e) { problem = String(e); }
     await db.from("notification_logs").update({ delivery_status: problem ? "failed" : "sent",
