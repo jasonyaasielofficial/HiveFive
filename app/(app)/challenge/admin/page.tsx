@@ -116,7 +116,7 @@ export default async function ChallengeAdminPage() {
       <section className="space-y-3">
         <div>
           <h2 className="font-display text-xl font-bold">Weeks and problems</h2>
-          <p className="mt-1 text-sm text-[var(--muted)]">Difficulty and LeetCode links are unset until an administrator enters authoritative values.</p>
+          <p className="mt-1 text-sm text-[var(--muted)]">Official LeetCode links are prefilled. Difficulty remains unset until an administrator enters authoritative values.</p>
         </div>
         {weeks.map((week) => {
           const weekProblems = problems.filter((problem) => problem.week_id === week.id);
