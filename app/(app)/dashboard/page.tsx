@@ -52,7 +52,14 @@ function formatRelative(iso: string) {
   return `${days}d ago`;
 }
 
-function getUrgency(daysLeft: number) {
+function getUrgency(daysLeft: number, eventStatus?: EventStatus) {
+  if (eventStatus === "submitted")
+    return {
+      label: "Submitted",
+      badge: "bg-[var(--card-muted)] text-[var(--muted)]",
+      bar: "bg-[var(--muted)]/40 w-1/5",
+      hex: "bg-[var(--card-muted)] text-[var(--fg)]",
+    };
   if (daysLeft < 0)
     return {
       label: `Overdue · ${Math.abs(daysLeft)}d`,
@@ -206,7 +213,12 @@ export default async function Dashboard() {
           : "";
 
   const deadlines = events
-    .filter((e) => e.deadline_type && (Boolean(status(e)) || e.event_categories.name === "Examinations"))
+    .filter(
+      (e) =>
+        getEventStatus(e) !== "submitted" &&
+        e.deadline_type &&
+        (Boolean(status(e)) || e.event_categories.name === "Examinations"),
+    )
     .sort((a, b) => due(a) - due(b));
 
   const nearestDeadline = deadlines[0] ?? null;
@@ -460,7 +472,8 @@ export default async function Dashboard() {
               <ul className="space-y-2.5">
                 {upcomingEvents.slice(0, 5).map((e, index) => {
                   const n = due(e);
-                  const urg = getUrgency(e.deadline_type ? n : Math.max(n, 7));
+                  const eventStatus = getEventStatus(e);
+                  const urg = getUrgency(e.deadline_type ? n : Math.max(n, 7), eventStatus);
                   const badge = status(e);
                   return (
                     <li key={e.id} className="hf-fade-up" style={{ animationDelay: `${index * 55}ms` }}>
@@ -471,15 +484,17 @@ export default async function Dashboard() {
                         <span
                           className={`hex grid h-11 w-13 shrink-0 place-items-center text-xs font-bold ${urg.hex}`}
                         >
-                          {n < 0
-                            ? e.deadline_type
-                              ? "Overdue"
-                              : "Now"
-                            : n === 0
+                          {eventStatus === "submitted"
+                            ? "Sent"
+                            : n < 0
                               ? e.deadline_type
-                                ? "Today"
+                                ? "Overdue"
                                 : "Now"
-                              : `${n}d`}
+                              : n === 0
+                                ? e.deadline_type
+                                  ? "Today"
+                                  : "Now"
+                                : `${n}d`}
                         </span>
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-center gap-2">
