@@ -7,8 +7,6 @@ export type ChallengeStats = {
     description: string | null;
     language: string;
     experience: string;
-    starts_on: string | null;
-    ends_on: string | null;
     active: boolean;
     sequential_access: boolean;
   };

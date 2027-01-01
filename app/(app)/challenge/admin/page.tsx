@@ -94,14 +94,6 @@ export default async function ChallengeAdminPage() {
             <span>Experience level</span>
             <input name="experience" required maxLength={120} defaultValue={challenge.experience} className="hf-input" />
           </label>
-          <label className="space-y-1 text-xs font-semibold text-[var(--muted)]">
-            <span>Start date (Monday, Colombo time)</span>
-            <input name="starts_on" type="date" defaultValue={challenge.starts_on ?? ""} className="hf-input" />
-          </label>
-          <label className="space-y-1 text-xs font-semibold text-[var(--muted)]">
-            <span>End date</span>
-            <input name="ends_on" type="date" defaultValue={challenge.ends_on ?? ""} className="hf-input" />
-          </label>
           <div className="flex flex-wrap gap-x-5 gap-y-2 sm:col-span-2">
             <label className="inline-flex items-center gap-2 text-sm font-medium">
               <input type="checkbox" name="active" defaultChecked={challenge.active} className="accent-[var(--accent)]" />
@@ -117,7 +109,7 @@ export default async function ChallengeAdminPage() {
           </button>
         </form>
         <p className="text-xs text-[var(--muted)]">
-          When sequential access is off, all weeks can be started. Turning it on is enforced by the database as well as the page.
+          The challenge has no start or end date; members can finish at their own pace. When sequential access is off, all weeks can be started. Turning it on is enforced by the database as well as the page.
         </p>
       </section>
 

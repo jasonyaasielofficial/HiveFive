@@ -28,27 +28,10 @@ export async function saveChallengeSettings(formData: FormData) {
   const description = field(formData, "description");
   const language = field(formData, "language");
   const experience = field(formData, "experience");
-  const startsOn = field(formData, "starts_on") || null;
-  const endsOn = field(formData, "ends_on") || null;
   const active = formData.has("active");
 
   if (!uuidPattern.test(challengeId) || !title || title.length > 160 || !language || language.length > 80 || !experience || experience.length > 120) {
     adminRedirect("Check the challenge title, language, and experience fields.", true);
-  }
-  if (startsOn && Number.isNaN(Date.parse(`${startsOn}T12:00:00Z`))) {
-    adminRedirect("Enter a valid start date.", true);
-  }
-  if (startsOn && new Date(`${startsOn}T12:00:00Z`).getUTCDay() !== 1) {
-    adminRedirect("The challenge start date must be a Monday.", true);
-  }
-  if (endsOn && Number.isNaN(Date.parse(`${endsOn}T12:00:00Z`))) {
-    adminRedirect("Enter a valid end date.", true);
-  }
-  if (startsOn && endsOn && endsOn < startsOn) {
-    adminRedirect("The end date cannot be before the start date.", true);
-  }
-  if (active && (!startsOn || !endsOn)) {
-    adminRedirect("Set both challenge dates before activating it.", true);
   }
 
   const supabase = await adminClient();
@@ -59,8 +42,6 @@ export async function saveChallengeSettings(formData: FormData) {
       description: description || null,
       language,
       experience,
-      starts_on: startsOn,
-      ends_on: endsOn,
       active,
       sequential_access: formData.has("sequential_access"),
     })

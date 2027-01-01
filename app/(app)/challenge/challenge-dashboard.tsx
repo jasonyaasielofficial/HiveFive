@@ -175,18 +175,24 @@ function Overview({ stats }: { stats: ChallengeStats }) {
 
         <article className="hf-card flex flex-col justify-between gap-5 p-5 sm:p-6">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Current week</p>
+            <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[var(--muted)]">Suggested next week</p>
             <div className="mt-2 flex items-start justify-between gap-3">
               <div>
                 <p className="font-display text-3xl font-bold">
-                  {stats.current_week ? `Week ${String(stats.current_week).padStart(2, "0")}` : "Not scheduled"}
+                  {stats.current_week
+                    ? `Week ${String(stats.current_week).padStart(2, "0")}`
+                    : stats.total > 0 && stats.solved === stats.total ? "Complete" : "—"}
                 </p>
                 <p className="mt-1 text-sm text-[var(--muted)]">
-                  {currentWeek?.title ?? (stats.challenge.active ? "Set a Monday start date in admin settings." : "The schedule will appear when the challenge opens.")}
+                  {currentWeek?.title ??
+                    (stats.total > 0 && stats.solved === stats.total
+                      ? "You completed all 12 weeks. Congratulations!"
+                      : "All available problems are complete.")}
                 </p>
               </div>
               <CalendarDays size={20} className="mt-1 shrink-0 text-[var(--accent)]" />
             </div>
+            <p className="text-xs text-[var(--muted)]">Your first incomplete week; work at your own pace.</p>
           </div>
           <div>
             <div className="mb-2 flex items-center justify-between text-xs">
@@ -464,7 +470,7 @@ function WeeklyChallenges({
         <LockKeyhole size={24} className="text-[var(--accent)]" />
         <h2 className="font-display mt-3 text-lg font-bold">The challenge is not open yet</h2>
         <p className="mt-1 max-w-md text-sm text-[var(--muted)]">
-          An administrator will activate the challenge and set its dates. Your saved progress will appear here once it opens.
+          An administrator will activate the challenge. Once it is open, you may work through it at your own pace. Your saved progress will appear here.
         </p>
       </div>
     );
@@ -695,7 +701,7 @@ export default function ChallengeDashboard({
 
       {!stats.challenge.active && (
         <div className="rounded-xl border border-amber-500/25 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-200">
-          The challenge is not active yet. {isAdmin ? "Use Admin tools to set dates and activate it." : "An administrator will let everyone know when it opens."}
+          The challenge is not active yet. {isAdmin ? "Use Admin tools to activate it when you are ready." : "An administrator will let everyone know when it opens."}
         </div>
       )}
 
