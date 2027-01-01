@@ -15,8 +15,11 @@ export async function GET(req: Request) {
   const secret = process.env.CRON_SECRET;
   if (!secret || req.headers.get("authorization") !== `Bearer ${secret}`) return new Response("Unauthorized", { status: 401 });
   const db = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const { data: codingNotifications, error: codingError } = await db.rpc("queue_coding_deadline_notifications");
   const { data, error } = await db.rpc("queue_reminders");
-  if (error) return Response.json({ error: error.message }, { status: 500 });
+  if (error) {
+    return Response.json({ error: error.message, codingError: codingError?.message ?? null }, { status: 500 });
+  }
   let sent = 0, failed = 0;
   for (const r of data) {
     const left = r.days_left === 0 ? "Today" : r.days_left === 1 ? "1 day left" : `${r.days_left} days left`;
@@ -44,5 +47,8 @@ export async function GET(req: Request) {
     if (problem) failed++; else sent++;
     await new Promise((done) => setTimeout(done, 550));
   }
-  return Response.json({ sent, failed });
+  if (codingError) {
+    return Response.json({ error: codingError.message, sent, failed }, { status: 500 });
+  }
+  return Response.json({ sent, failed, codingNotifications: codingNotifications ?? 0 });
 }

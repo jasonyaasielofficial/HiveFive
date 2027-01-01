@@ -281,6 +281,44 @@ body {
   animation: hf-bell-ring 6s ease-in-out infinite;
 }
 
+.hf-challenge-ring {
+  transition: background 0.45s ease;
+}
+
+.hf-challenge-complete {
+  animation: hf-challenge-celebrate 0.55s ease-out both;
+}
+
+.hf-challenge-solved {
+  transition: border-color 0.25s ease, background-color 0.25s ease;
+}
+
+.hf-challenge-heatmap-cell[data-level="0"] {
+  background: var(--card-muted);
+}
+
+.hf-challenge-heatmap-cell[data-level="1"] {
+  background: color-mix(in srgb, var(--success) 25%, var(--card));
+}
+
+.hf-challenge-heatmap-cell[data-level="2"] {
+  background: color-mix(in srgb, var(--success) 45%, var(--card));
+}
+
+.hf-challenge-heatmap-cell[data-level="3"] {
+  background: color-mix(in srgb, var(--success) 70%, var(--card));
+}
+
+.hf-challenge-heatmap-cell[data-level="4"] {
+  background: var(--success);
+}
+
+@keyframes hf-challenge-celebrate {
+  0% { transform: scale(1); }
+  45% { transform: scale(1.025); }
+  100% { transform: scale(1); }
+}
+
 @layer components {
   .hf-card {
     background: var(--card);

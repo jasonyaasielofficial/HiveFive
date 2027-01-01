@@ -8,6 +8,7 @@ import {
   Bookmark,
   CalendarDays,
   CheckSquare,
+  Code2,
   FolderKanban,
   Info,
   LayoutDashboard,
@@ -33,6 +34,7 @@ const groups = [
       ["dashboard", "Dashboard", LayoutDashboard],
       ["calendar", "Calendar", CalendarDays],
       ["events", "All Events", List],
+      ["challenge", "Coding Challenge", Code2],
     ],
   },
   {
