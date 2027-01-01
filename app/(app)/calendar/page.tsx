@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight, Download } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
-import { addDays, allEvents, last, today, type Ev } from "@/lib/events";
+import { addDays, allEvents, getEventStatus, last, today, type Ev } from "@/lib/events";
+import EventStatusBadge from "../events/status-badge";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
   const p = await searchParams;
@@ -57,11 +58,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
         key={e.id}
         href={`/events/${e.id}`}
         title={`${e.title}${isMulti ? ` (${e.start_date} → ${e.end_date})` : ""}`}
-        className="mt-1 block truncate rounded-r border-l-4 bg-[var(--card-muted)] px-1.5 py-0.5 text-[11px] font-medium transition hover:brightness-95"
+        className="mt-1 flex min-w-0 items-center gap-1 rounded-r border-l-4 bg-[var(--card-muted)] px-1.5 py-0.5 text-[11px] font-medium transition hover:brightness-95"
         style={{ borderColor: e.event_categories.color }}
       >
-        {prefix}
-        {e.title}
+        <span className="truncate">{prefix}{e.title}</span>
+        <EventStatusBadge status={getEventStatus(e)} event={e} className="shrink-0 px-1.5 py-0 text-[9px]" />
       </Link>
     );
   };
@@ -227,6 +228,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                       {e.projects.name}
                     </span>
                   )}
+                  <EventStatusBadge status={getEventStatus(e)} event={e} />
                 </div>
                   <span className="shrink-0 text-xs text-[var(--muted)] sm:text-sm">
                     {e.start_date}
@@ -297,7 +299,10 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
                   <p className="truncate font-medium">{e.title}</p>
                   <p className="text-xs text-[var(--muted)]">{e.date_label}</p>
                 </div>
-                <span className="ml-2 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
+                <div className="ml-2 flex shrink-0 items-center gap-2">
+                  <EventStatusBadge status={getEventStatus(e)} event={e} />
+                  <span className="h-2.5 w-2.5 rounded-full" style={{ backgroundColor: e.event_categories.color }} />
+                </div>
               </Link>
             ))}
           </div>

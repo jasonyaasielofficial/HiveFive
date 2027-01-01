@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Plus } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
-import { allEvents, last, today, when } from "@/lib/events";
+import { allEvents, getEventStatus, last, today, when } from "@/lib/events";
 import EventsBrowser from "./events-browser";
 
 export default async function Page({ searchParams }: { searchParams: Promise<Record<string, string | undefined>> }) {
@@ -21,7 +21,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
       (!p.category || e.event_categories.name === p.category) &&
       (!p.project || e.project_id === p.project) &&
       (!p.date || (!!e.start_date && e.start_date <= p.date && last(e) >= p.date)) &&
-      (p.show === "all" || !!p.date || (last(e) >= today() && e.status !== "archived")) &&
+      (!p.status || getEventStatus(e) === p.status) &&
+      (p.show === "all" || !!p.date || !!p.status || (last(e) >= today() && e.status !== "archived")) &&
       (p.show !== "deadlines" || !!e.deadline_type)
   );
 
@@ -32,7 +33,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   }
 
   const todayStr = today();
-  const items = list.map((e) => ({ ...e, whenText: when(e) }));
+  const items = list.map((e) => ({ ...e, whenText: when(e), trackingStatus: getEventStatus(e) }));
   const registeredIds = (regRes.data ?? []).map((r) => r.event_id);
 
   return (
@@ -63,6 +64,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
           date: p.date ?? "",
           show: p.show ?? "",
           sort: p.sort ?? "",
+          status: p.status ?? "",
         }}
       />
     </div>

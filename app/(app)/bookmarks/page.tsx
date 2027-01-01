@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Bookmark } from "lucide-react";
 import { db } from "@/lib/supabase";
-import { allEvents, when } from "@/lib/events";
+import { allEvents, getEventStatus, when } from "@/lib/events";
+import EventStatusBadge from "../events/status-badge";
 
 export default async function Page() {
   const [events, marks] = await Promise.all([allEvents(), (await db()).from("event_bookmarks").select("event_id")]);
@@ -29,6 +30,7 @@ export default async function Page() {
                   </div>
                   <p className="text-sm text-[var(--muted)]">{when(e)}</p>
                 </div>
+                <EventStatusBadge status={getEventStatus(e)} event={e} className="shrink-0" />
                 <ArrowRight size={16} className="shrink-0 text-[var(--muted)] opacity-0 transition group-hover:opacity-100" />
               </Link>
             </li>

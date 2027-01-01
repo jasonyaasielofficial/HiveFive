@@ -2,11 +2,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, Calendar, Megaphone, Plus, Send, Trash2, Users } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
-import { allEvents, when } from "@/lib/events";
+import { allEvents, getEventStatus, when } from "@/lib/events";
 import { announce, deleteAnnouncement } from "../../extra-actions";
 import LinkifiedText from "../../linkified-text";
 import { deleteProject, deleteProjectEvent, membership } from "../actions";
 import ProjectForm from "../form";
+import EventStatusBadge from "../../events/status-badge";
 
 export default async function Page({
   params,
@@ -199,6 +200,7 @@ export default async function Page({
                   </Link>
                   <p className="text-xs text-[var(--muted)]">{when(e)}</p>
                 </div>
+                <EventStatusBadge status={getEventStatus(e)} event={e} className="shrink-0" />
                 {admin && (
                   <details className="relative shrink-0">
                     <summary className="hf-btn-danger list-none py-1 text-xs">

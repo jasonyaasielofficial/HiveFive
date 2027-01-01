@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { ArrowRight, Ticket } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
-import { allEvents, when } from "@/lib/events";
+import { allEvents, getEventStatus, when } from "@/lib/events";
+import EventStatusBadge from "../events/status-badge";
 
 export default async function Page() {
   const [supabase, user] = await Promise.all([db(), getUser()]);
@@ -42,6 +43,7 @@ export default async function Page() {
                       >
                         {st}
                       </span>
+                      <EventStatusBadge status={getEventStatus(e)} event={e} />
                     </div>
                     <p className="text-sm text-[var(--muted)]">{when(e)}</p>
                   </div>

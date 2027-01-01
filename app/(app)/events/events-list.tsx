@@ -3,9 +3,10 @@
 import Link from "next/link";
 import { useState } from "react";
 import { ArrowRight, Calendar, Clock, FolderKanban, LayoutGrid, List, MapPin } from "lucide-react";
-import type { Ev } from "@/lib/events";
+import type { EventStatus, Ev } from "@/lib/events";
+import EventStatusBadge from "./status-badge";
 
-type EventItem = Ev & { whenText: string };
+type EventItem = Ev & { whenText: string; trackingStatus: EventStatus };
 
 export default function EventsList({
   items,
@@ -120,6 +121,7 @@ export default function EventsList({
                         Registered
                       </span>
                     )}
+                    <EventStatusBadge status={e.trackingStatus} event={e} />
                     {urgency && (
                       <span
                         className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold ${urgency.style}`}

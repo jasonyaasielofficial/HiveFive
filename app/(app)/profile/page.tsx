@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { Calendar, FolderKanban, Ticket } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
-import { allEvents } from "@/lib/events";
+import { allEvents, getEventStatus } from "@/lib/events";
 import { saveProfile } from "../extra-actions";
+import EventStatusBadge from "../events/status-badge";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string }> }) {
   const [s, u] = await Promise.all([db(), getUser()]);
@@ -93,9 +94,12 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
           <ul className="divide-y divide-[var(--line)]">
             {myEvents.map((e) => (
               <li key={e.id} className="py-2.5 first:pt-0 last:pb-0">
-                <Link className="font-medium hover:text-[var(--accent)] hover:underline" href={`/events/${e.id}`}>
-                  {e.title}
-                </Link>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link className="font-medium hover:text-[var(--accent)] hover:underline" href={`/events/${e.id}`}>
+                    {e.title}
+                  </Link>
+                  <EventStatusBadge status={getEventStatus(e)} event={e} />
+                </div>
               </li>
             ))}
           </ul>

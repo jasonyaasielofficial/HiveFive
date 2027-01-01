@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Calendar, Clock, FolderKanban, Users } from "lucide-react";
 import { db } from "@/lib/supabase";
-import { allEvents, today } from "@/lib/events";
+import { allEvents, getEventStatus, today } from "@/lib/events";
 import { retry } from "../extra-actions";
 import MembersSearch from "./members-search";
+import EventStatusBadge from "../events/status-badge";
 
 export default async function Page({ searchParams }: { searchParams: Promise<{ msg?: string; q?: string }> }) {
   const s = await db();
@@ -38,6 +40,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
       icon: Clock,
     },
   ];
+  const statusEvents = [...events]
+    .sort((a, b) => b.updated_at.localeCompare(a.updated_at))
+    .slice(0, 8);
 
   return (
     <div className="max-w-5xl space-y-6">
@@ -62,6 +67,31 @@ export default async function Page({ searchParams }: { searchParams: Promise<{ m
             <p className="font-display mt-2 text-2xl font-bold sm:text-3xl">{value}</p>
           </div>
         ))}
+      </section>
+
+      <section className="hf-card space-y-3 p-5 sm:p-6">
+        <div>
+          <h2 className="font-display text-lg font-bold">Event status management</h2>
+          <p className="mt-1 text-sm text-[var(--muted)]">Review recent events and open their status controls.</p>
+        </div>
+        {statusEvents.length ? (
+          <ul className="divide-y divide-[var(--line)]">
+            {statusEvents.map((event) => (
+              <li key={event.id} className="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+                <div className="min-w-0">
+                  <p className="truncate font-semibold">{event.title}</p>
+                  <p className="text-xs text-[var(--muted)]">{event.event_categories.name} · {event.start_date ?? event.date_label}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <EventStatusBadge status={getEventStatus(event)} event={event} />
+                  <Link href={`/events/${event.id}`} className="hf-btn-secondary py-1.5 text-xs">Manage status</Link>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-[var(--muted)]">No events to manage yet.</p>
+        )}
       </section>
 
       <div className="grid gap-4 md:grid-cols-2">

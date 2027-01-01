@@ -2,10 +2,11 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Search } from "lucide-react";
+import { eventStatusLabels, type EventStatus } from "@/lib/event-status";
 import type { Ev } from "@/lib/events";
 import EventsList from "./events-list";
 
-type EventItem = Ev & { whenText: string };
+type EventItem = Ev & { whenText: string; trackingStatus: EventStatus };
 
 type EventsBrowserProps = {
   items: EventItem[];
@@ -20,6 +21,7 @@ type EventsBrowserProps = {
     date: string;
     show: string;
     sort: string;
+    status: string;
   };
 };
 
@@ -50,7 +52,7 @@ export default function EventsBrowser({
 
   return (
     <>
-      <form aria-label="Filter events" className="hf-card grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-7">
+      <form aria-label="Filter events" className="hf-card grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 lg:grid-cols-8">
         <div className="relative sm:col-span-2 lg:col-span-2">
           <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[var(--muted)]" />
           <input
@@ -85,6 +87,15 @@ export default function EventsBrowser({
         <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)]">
           <span>Date</span>
           <input className="hf-input text-sm font-normal" type="date" name="date" defaultValue={initialFilters.date} />
+        </label>
+        <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)]">
+          <span>Status</span>
+          <select className="hf-input text-sm font-normal" name="status" defaultValue={initialFilters.status}>
+            <option value="">All statuses</option>
+            {(Object.entries(eventStatusLabels) as [EventStatus, string][]).map(([value, label]) => (
+              <option key={value} value={value}>{label}</option>
+            ))}
+          </select>
         </label>
         <label className="grid min-w-0 gap-1 text-xs font-semibold text-[var(--muted)]">
           <span>Show</span>

@@ -1,5 +1,9 @@
 import { cache } from "react";
 import { db } from "@/lib/supabase";
+import type { EventStatus } from "./event-status";
+
+export { eventStatusLabels, getEventStatus } from "./event-status";
+export type { EventStatus } from "./event-status";
 
 export type Ev = {
   id: string;
@@ -20,10 +24,23 @@ export type Ev = {
   banner_url: string | null;
   deadline_type: string | null;
   status: string;
+  event_status: EventStatus;
+  status_updated_at: string | null;
+  status_updated_by: string | null;
+  status_remarks: string | null;
+  submitted_at: string | null;
+  submission_reference: string | null;
+  submission_note: string | null;
+  submission_remarks: string | null;
+  completed_at: string | null;
+  completion_remarks: string | null;
+  outcome: string | null;
+  evidence_url: string | null;
   requires_registration: boolean;
   registration_limit: number | null;
   created_by: string | null;
   created_at: string;
+  updated_at: string;
   event_categories: { name: string; color: string };
   projects: { name: string } | null;
 };

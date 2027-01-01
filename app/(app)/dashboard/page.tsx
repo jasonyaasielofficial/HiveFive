@@ -17,7 +17,9 @@ import {
   Users,
 } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
+import { eventStatusLabels, getEventStatus, type EventStatus } from "@/lib/events";
 import { deleteNotification, markNotificationRead, markRead, respondToInvite } from "../notifications/actions";
+import EventStatusBadge from "../events/status-badge";
 import LinkifiedText from "../linkified-text";
 import HomeAnnouncements from "./home-announcements";
 import HoneycombHero from "./honeycomb-hero";
@@ -30,7 +32,9 @@ type Ev = {
   start_date: string;
   end_date: string | null;
   start_time: string | null;
+  end_time: string | null;
   deadline_type: string | null;
+  event_status: EventStatus;
   project_id: string | null;
   created_by: string | null;
   event_categories: { name: string; color: string };
@@ -100,7 +104,7 @@ export default async function Dashboard() {
     timeZone: "Asia/Colombo",
   }).format(now);
 
-  const [me, ev, mem, invitedMem, allMembers, reg, note, unreadNotes, openTasks, ann, logs, people] = await Promise.all([
+  const [me, ev, trackingEvents, statusChanges, mem, invitedMem, allMembers, reg, note, unreadNotes, openTasks, ann, logs, people] = await Promise.all([
     supabase.from("profiles").select("full_name").eq("id", uid).single(),
     supabase
       .from("events")
@@ -111,6 +115,15 @@ export default async function Dashboard() {
         `end_date.gte.${today},and(end_date.is.null,start_date.gte.${today}),and(deadline_type.not.is.null,end_date.lt.${today}),and(deadline_type.not.is.null,end_date.is.null,start_date.lt.${today})`,
       )
       .order("start_date"),
+    supabase
+      .from("events")
+      .select("id,title,event_status,start_date,end_date,start_time,end_time")
+      .eq("status", "published"),
+    supabase
+      .from("event_status_history")
+      .select("id,event_id,previous_status,new_status,changed_by,changed_at,remarks")
+      .order("changed_at", { ascending: false })
+      .limit(5),
     supabase.from("project_members").select("project_id, status, projects(name)").eq("user_id", uid).eq("status", "active"),
     supabase.from("project_members").select("project_id").eq("user_id", uid).eq("status", "invited"),
     supabase.from("project_members").select("project_id").eq("status", "active"),
@@ -150,7 +163,7 @@ export default async function Dashboard() {
     }
   }
 
-  if (ev.error || mem.error || reg.error || note.error) {
+  if (ev.error || trackingEvents.error || statusChanges.error || mem.error || reg.error || note.error) {
     return (
       <div className="hf-card p-6" role="alert">
         <p className="font-semibold text-red-500">Couldn’t load your dashboard. Refresh to try again.</p>
@@ -160,7 +173,25 @@ export default async function Dashboard() {
 
   const firstName = (me.data?.full_name || "").split(" ")[0] || "there";
   const invitedIds = new Set((invitedMem.data ?? []).map((m) => m.project_id));
-  const events = ev.data as unknown as Ev[];
+  const events = (ev.data as unknown as Ev[]).filter(
+    (event) => !["cancelled", "completed"].includes(getEventStatus(event)),
+  );
+  const trackedEvents = (trackingEvents.data ?? []) as unknown as {
+    id: string;
+    title: string;
+    event_status: EventStatus;
+    start_date: string | null;
+    end_date: string | null;
+    start_time: string | null;
+    end_time: string | null;
+  }[];
+  const trackedStatusCounts = Object.fromEntries(
+    (Object.keys(eventStatusLabels) as EventStatus[]).map((status) => [
+      status,
+      trackedEvents.filter((event) => getEventStatus(event) === status).length,
+    ]),
+  ) as Record<EventStatus, number>;
+  const trackedEventNames = new Map(trackedEvents.map((event) => [event.id, event.title]));
   const projects = mem.data as unknown as { project_id: string; status: string; projects: { name: string } }[];
   const days = (d: string) => Math.round((Date.parse(d) - Date.parse(today)) / 86400000);
   const due = (e: Ev) => days((e.deadline_type && e.end_date) || e.start_date);
@@ -283,6 +314,7 @@ export default async function Dashboard() {
                     <p className="mt-1 truncate text-sm font-semibold group-hover:text-[var(--accent)]">
                       {featuredEvent.title}
                     </p>
+                    <EventStatusBadge status={getEventStatus(featuredEvent)} event={featuredEvent} className="mt-1" />
                     <p className="mt-1.5 truncate text-xs text-[var(--muted)]">
                       {featuredEvent.start_date}
                       {featuredEvent.start_time && ` · ${featuredEvent.start_time.slice(0, 5)}`}
@@ -327,6 +359,19 @@ export default async function Dashboard() {
             </Link>
           ))}
         </div>
+      </section>
+
+      <section aria-label="Event status summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        {(["upcoming", "ongoing", "submitted", "completed"] as EventStatus[]).map((status) => (
+          <Link
+            key={status}
+            href={`/events?status=${status}`}
+            className="hf-card flex items-center justify-between gap-2 p-4 transition hover:border-[var(--accent)]/50"
+          >
+            <span className="text-sm font-medium">{eventStatusLabels[status]} Events</span>
+            <span className="font-display text-2xl font-bold tabular-nums">{trackedStatusCounts[status]}</span>
+          </Link>
+        ))}
       </section>
 
       {/* RECENT ANNOUNCEMENTS */}
@@ -376,6 +421,7 @@ export default async function Dashboard() {
                               )}
                             </div>
                             <p className="break-words font-semibold group-hover:text-[var(--accent)]">{e.title}</p>
+                            <EventStatusBadge status={getEventStatus(e)} event={e} />
                             <p className="text-xs text-[var(--muted)]">
                               Due <strong className="text-[var(--fg)]">{deadlineDate}</strong>
                             </p>
@@ -443,6 +489,7 @@ export default async function Dashboard() {
                                 {badge}
                               </span>
                             )}
+                            <EventStatusBadge status={getEventStatus(e)} event={e} />
                           </div>
                           <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-[var(--muted)]">
                             <span className="inline-flex items-center gap-1.5 font-medium text-[var(--fg)]/80">
@@ -477,7 +524,7 @@ export default async function Dashboard() {
           </section>
         </div>
 
-        {/* Right 5 columns: My Projects + Notifications + Project Activity Timeline */}
+        {/* Right 5 columns: My Projects + Notifications + Event and Project Activity */}
         <aside className="min-w-0 space-y-6 lg:col-span-5">
           {/* My Projects */}
           <section className="hf-card p-5">
@@ -639,6 +686,40 @@ export default async function Dashboard() {
               </ul>
             ) : (
               <p className="mt-3 text-sm text-[var(--muted)]">No notifications yet.</p>
+            )}
+          </section>
+
+          <section className="hf-card p-5">
+            <h2 className="font-display flex items-center gap-2 text-base font-bold">
+              <Calendar size={16} className="shrink-0 text-[var(--accent-2)]" />
+              Recent Event Status Changes
+            </h2>
+            {statusChanges.data?.length ? (
+              <ol className="relative mt-4 space-y-3 border-l border-[var(--line)] pl-4 text-xs">
+                {statusChanges.data.map((item) => {
+                  const previousStatus = item.previous_status as EventStatus | null;
+                  const newStatus = item.new_status as EventStatus;
+                  const actor =
+                    people.data?.find((person) => person.id === item.changed_by)?.full_name ||
+                    (item.changed_by ? "An administrator" : "System");
+                  return (
+                    <li key={item.id} className="relative space-y-1.5">
+                      <span aria-hidden="true" className="absolute -left-[21px] top-1 h-2.5 w-2.5 rounded-full border-2 border-[var(--card)] bg-[var(--accent)]" />
+                      <Link href={`/events/${item.event_id}`} className="font-semibold hover:text-[var(--accent)] hover:underline">
+                        {trackedEventNames.get(item.event_id) || "Event"}
+                      </Link>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {previousStatus && <EventStatusBadge status={previousStatus} className="px-2 py-0 text-[10px]" />}
+                        {previousStatus && <span aria-hidden="true">→</span>}
+                        <EventStatusBadge status={newStatus} className="px-2 py-0 text-[10px]" />
+                      </div>
+                      <p className="text-[11px] text-[var(--muted)]">{actor} · {formatRelative(item.changed_at)}</p>
+                    </li>
+                  );
+                })}
+              </ol>
+            ) : (
+              <p className="mt-3 text-sm text-[var(--muted)]">No recent event status changes.</p>
             )}
           </section>
 

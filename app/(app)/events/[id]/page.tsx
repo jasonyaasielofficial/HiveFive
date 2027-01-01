@@ -13,10 +13,12 @@ import {
   Users,
 } from "lucide-react";
 import { db, getUser } from "@/lib/supabase";
-import { getEventById, today, when } from "@/lib/events";
+import { getEventById, getEventStatus, today, when } from "@/lib/events";
 import { toggleMute } from "../../notifications/actions";
 import { attach, bookmark } from "../../extra-actions";
 import LinkifiedText from "../../linkified-text";
+import EventStatusBadge from "../status-badge";
+import EventStatusManager from "../status-manager";
 import {
   addEventMember,
   changeEvent,
@@ -38,7 +40,7 @@ export default async function Page({
   const [{ id }, { msg }, supabase, user] = await Promise.all([params, searchParams, db(), getUser()]);
   const uid = user!.id;
 
-  const [e, { data: admin }, logs, people, regs, eventInvites, counts, mark, files] = await Promise.all([
+  const [e, { data: admin }, logs, people, regs, eventInvites, counts, mark, files, statusHistory] = await Promise.all([
     getEventById(id),
     supabase.rpc("is_admin"),
     supabase.from("activity_logs").select("*").eq("entity_id", id).order("created_at", { ascending: false }),
@@ -48,8 +50,15 @@ export default async function Page({
     supabase.rpc("registration_counts"),
     supabase.from("event_bookmarks").select("event_id").eq("event_id", id).eq("user_id", uid),
     supabase.from("event_attachments").select("*").eq("event_id", id),
+    supabase
+      .from("event_status_history")
+      .select("id,previous_status,new_status,changed_by,changed_at,remarks")
+      .eq("event_id", id)
+      .order("changed_at", { ascending: false })
+      .limit(50),
   ]);
   if (!e) notFound();
+  if (statusHistory.error) throw new Error(`Could not load event status history: ${statusHistory.error.message}`);
 
   let reminderMembers: { id: string; full_name: string }[] = [];
   if (admin && e.project_id) {
@@ -114,6 +123,7 @@ export default async function Page({
   const changed = (a: Record<string, unknown> | null, b: Record<string, unknown> | null) =>
     a && b ? Object.keys(b).filter((k) => k !== "updated_at" && a[k] !== b[k]).join(", ") : "";
   const canManage = admin || (e.created_by === uid && e.status !== "archived");
+  const trackedStatus = getEventStatus(e);
 
   const actionBtn = (label: string, action: "published" | "cancelled" | "archived" | "delete", danger = false) => (
     <form action={changeEvent.bind(null, id, action)}>
@@ -150,6 +160,7 @@ export default async function Page({
                 {e.projects.name}
               </span>
             )}
+            <EventStatusBadge status={trackedStatus} event={e} />
             {e.status !== "published" && (
               <span className="rounded-full bg-[var(--soft)] px-3 py-1 text-xs font-semibold capitalize text-[var(--soft-fg)]">
                 {e.status}
@@ -169,6 +180,27 @@ export default async function Page({
 
           <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{e.title}</h1>
 
+          {trackedStatus === "completed" && (
+            <p role="status" className="rounded-xl border border-emerald-500/35 bg-emerald-500/10 px-4 py-3 text-sm font-semibold text-emerald-700 dark:text-emerald-300">
+              This event has been completed.
+            </p>
+          )}
+          {trackedStatus === "submitted" && (
+            <p role="status" className="rounded-xl border border-violet-500/35 bg-violet-500/10 px-4 py-3 text-sm font-semibold text-violet-700 dark:text-violet-300">
+              Submission completed successfully.
+            </p>
+          )}
+          {trackedStatus === "cancelled" && (
+            <p role="status" className="rounded-xl border border-red-500/35 bg-red-500/10 px-4 py-3 text-sm font-semibold text-red-700 dark:text-red-300">
+              This event has been cancelled.
+            </p>
+          )}
+          {trackedStatus === "postponed" && (
+            <p role="status" className="rounded-xl border border-orange-500/35 bg-orange-500/10 px-4 py-3 text-sm font-semibold text-orange-700 dark:text-orange-300">
+              This event has been postponed. Check the updated schedule.
+            </p>
+          )}
+
           <div className="grid gap-3 rounded-xl bg-[var(--card-muted)] p-4 text-sm sm:grid-cols-2">
             <div className="flex items-start gap-2.5">
               <Clock size={17} className="mt-0.5 shrink-0 text-[var(--accent)]" />
@@ -186,25 +218,59 @@ export default async function Page({
                 </div>
               </div>
             )}
-            {e.organizer && (
-              <div className="flex items-start gap-2.5">
-                <Users size={17} className="mt-0.5 shrink-0 text-[var(--accent)]" />
-                <div>
-                  <p className="text-xs font-medium text-[var(--muted)]">Organizer</p>
-                  <p className="font-semibold">{e.organizer}</p>
-                </div>
+            <div className="flex items-start gap-2.5">
+              <Users size={17} className="mt-0.5 shrink-0 text-[var(--accent)]" />
+              <div>
+                <p className="text-xs font-medium text-[var(--muted)]">Organizer</p>
+                <p className="font-semibold">{e.organizer || "Not specified"}</p>
               </div>
-            )}
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[var(--muted)]">Project</p>
+              <p className="mt-1 font-semibold">{e.projects?.name ?? "Independent event"}</p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[var(--muted)]">Current status</p>
+              <p className="mt-1"><EventStatusBadge status={trackedStatus} event={e} /></p>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[var(--muted)]">Last updated</p>
+              <p className="mt-1 font-semibold">
+                {new Date(e.status_updated_at || e.updated_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}
+              </p>
+            </div>
           </div>
 
-          {e.description && (
-            <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
-              <LinkifiedText text={e.description} />
-            </p>
+          {(trackedStatus === "submitted" || trackedStatus === "completed") &&
+            (e.submitted_at || e.submission_reference || e.submission_note || e.submission_remarks) && (
+              <section className="rounded-xl border border-violet-500/25 bg-violet-500/5 p-4">
+                <h2 className="font-semibold text-violet-800 dark:text-violet-200">Submission information</h2>
+                <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                  {e.submitted_at && <div><dt className="text-xs text-[var(--muted)]">Submission date</dt><dd>{e.submitted_at}</dd></div>}
+                  {e.submission_reference && <div><dt className="text-xs text-[var(--muted)]">Reference</dt><dd>{e.submission_reference}</dd></div>}
+                  {e.submission_note && <div className="sm:col-span-2"><dt className="text-xs text-[var(--muted)]">Confirmation</dt><dd className="whitespace-pre-wrap">{e.submission_note}</dd></div>}
+                  {e.submission_remarks && <div className="sm:col-span-2"><dt className="text-xs text-[var(--muted)]">Remarks</dt><dd className="whitespace-pre-wrap">{e.submission_remarks}</dd></div>}
+                </dl>
+              </section>
+          )}
+          {trackedStatus === "completed" && (e.completed_at || e.completion_remarks || e.outcome || e.evidence_url) && (
+            <section className="rounded-xl border border-emerald-500/25 bg-emerald-500/5 p-4">
+              <h2 className="font-semibold text-emerald-800 dark:text-emerald-200">Completion information</h2>
+              <dl className="mt-2 grid gap-2 text-sm sm:grid-cols-2">
+                {e.completed_at && <div><dt className="text-xs text-[var(--muted)]">Completion date</dt><dd>{e.completed_at}</dd></div>}
+                {e.outcome && <div><dt className="text-xs text-[var(--muted)]">Result or outcome</dt><dd className="whitespace-pre-wrap">{e.outcome}</dd></div>}
+                {e.completion_remarks && <div className="sm:col-span-2"><dt className="text-xs text-[var(--muted)]">Final remarks</dt><dd className="whitespace-pre-wrap">{e.completion_remarks}</dd></div>}
+                {e.evidence_url && <div className="sm:col-span-2"><dt className="text-xs text-[var(--muted)]">Evidence</dt><dd><a className="text-[var(--accent)] underline" href={e.evidence_url} target="_blank" rel="noreferrer">{e.evidence_url}</a></dd></div>}
+              </dl>
+            </section>
           )}
 
+          <p className="whitespace-pre-wrap text-[15px] leading-relaxed">
+            {e.description ? <LinkifiedText text={e.description} /> : <span className="text-[var(--muted)]">No description provided.</span>}
+          </p>
+
           <div className="flex flex-wrap items-center gap-2.5 border-t border-[var(--line)] pt-4">
-            {e.requires_registration && e.status === "published" && (
+            {e.requires_registration && e.status === "published" && !["cancelled", "completed"].includes(trackedStatus) && (
               <form action={register.bind(null, id, joined ? "cancelled" : "registered")}>
                 <button className={joined ? "hf-btn-secondary" : "hf-btn-primary"}>
                   {joined ? "Cancel registration" : "Register me"}
@@ -243,7 +309,7 @@ export default async function Page({
             </form>
           </div>
 
-          {e.requires_registration && e.status === "published" && (
+          {e.requires_registration && e.status === "published" && !["cancelled", "completed"].includes(trackedStatus) && (
             <div className="space-y-2">
               <p className="text-sm text-[var(--muted)]">
                 <span className="font-semibold tabular-nums text-[var(--fg)]">{count}</span> registered
@@ -268,6 +334,8 @@ export default async function Page({
           )}
         </div>
       </div>
+
+      {admin && <EventStatusManager eventId={id} currentStatus={trackedStatus} />}
 
       {(links.length > 0 || admin || e.created_by === uid) && (
         <section className="hf-card space-y-4 p-5 sm:p-6">
@@ -433,6 +501,34 @@ export default async function Page({
               )}
             </div>
           )}
+        </section>
+      )}
+
+      {!!statusHistory.data?.length && (
+        <section className="hf-card space-y-3 p-5 sm:p-6">
+          <h2 className="font-display text-lg font-bold">Event status history</h2>
+          <ol className="relative space-y-4 border-l border-[var(--line)] pl-4">
+            {statusHistory.data.map((item) => (
+              <li key={item.id} className="relative text-sm">
+                <span aria-hidden="true" className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-[var(--accent)] ring-4 ring-[var(--card)]" />
+                <div className="flex flex-wrap items-center gap-2">
+                  {item.previous_status && (
+                    <>
+                      <EventStatusBadge status={item.previous_status} />
+                      <span aria-hidden="true" className="text-[var(--muted)]">→</span>
+                    </>
+                  )}
+                  <EventStatusBadge status={item.new_status} />
+                </div>
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  {people.data?.find((person) => person.id === item.changed_by)?.full_name || (item.changed_by ? "An administrator" : "System")}
+                  {" · "}
+                  {new Date(item.changed_at).toLocaleString("en-GB", { timeZone: "Asia/Colombo" })}
+                </p>
+                {item.remarks && <p className="mt-1 whitespace-pre-wrap text-sm">{item.remarks}</p>}
+              </li>
+            ))}
+          </ol>
         </section>
       )}
 

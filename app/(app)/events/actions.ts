@@ -3,6 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { buildEventReminderEmail, sendTransactionalEmail } from "@/lib/email";
+import { today, type EventStatus } from "@/lib/events";
 import { db } from "@/lib/supabase";
 
 const emailFailureMessage = (error: unknown) =>
@@ -16,6 +17,103 @@ const formatEventTime = (value: string | null) => {
   if (!Number.isFinite(hour) || !Number.isFinite(minute)) return "";
   return `${hour % 12 || 12}:${String(minute).padStart(2, "0")} ${hour >= 12 ? "PM" : "AM"}`;
 };
+
+type ManagedEventStatus = Exclude<EventStatus, "ongoing">;
+
+const statusResult = (id: string, message: string): never =>
+  redirect(`/events/${encodeURIComponent(id)}?msg=${encodeURIComponent(message)}`);
+
+const isCalendarDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(`${value}T00:00:00Z`);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+};
+
+const moveDate = (date: string, offset: number) =>
+  new Date(Date.parse(`${date}T00:00:00Z`) + offset * 86400000).toISOString().slice(0, 10);
+
+export async function changeTrackedEventStatus(id: string, status: ManagedEventStatus, form: FormData) {
+  if (!["upcoming", "submitted", "completed", "cancelled", "postponed"].includes(status)) {
+    return statusResult(id, "Choose a valid event status.");
+  }
+
+  const supabase = await db();
+  const { data: admin, error: permissionError } = await supabase.rpc("is_admin");
+  if (permissionError) statusResult(id, "Could not verify administrator access.");
+  if (!admin) statusResult(id, "Only administrators can change official event status.");
+
+  const { data: event, error: eventError } = await supabase
+    .from("events")
+    .select("id,start_date,end_date")
+    .eq("id", id)
+    .maybeSingle();
+  if (eventError) return statusResult(id, `Could not load event: ${eventError.message}`);
+  if (!event) return statusResult(id, "Event not found.");
+
+  const value = (key: string, limit: number) => {
+    const field = form.get(key);
+    if (typeof field !== "string") return "";
+    const trimmed = field.trim();
+    if (trimmed.length > limit) statusResult(id, "Status details exceed the allowed length.");
+    return trimmed;
+  };
+  const newDate = value("new_date", 10);
+  const submittedDate = value("submission_date", 10);
+  const completedDate = value("completion_date", 10);
+  if (status === "postponed" && newDate && !isCalendarDate(newDate)) {
+    statusResult(id, "Enter a valid new event date.");
+  }
+  if (status === "submitted" && submittedDate && !isCalendarDate(submittedDate)) {
+    statusResult(id, "Enter a valid submission date.");
+  }
+  if (status === "completed" && completedDate && !isCalendarDate(completedDate)) {
+    statusResult(id, "Enter a valid completion date.");
+  }
+
+  const row: Record<string, string | null> = {
+    event_status: status,
+    status_remarks: value("remarks", 2000) || null,
+  };
+
+  if (status === "postponed" && newDate) {
+    const duration =
+      event.start_date && event.end_date
+        ? Math.max(0, Math.round((Date.parse(`${event.end_date}T00:00:00Z`) - Date.parse(`${event.start_date}T00:00:00Z`)) / 86400000))
+        : 0;
+    row.start_date = newDate;
+    row.end_date = moveDate(newDate, duration);
+    row.date_precision = "exact";
+    row.date_label = null;
+    row.approx_month = null;
+  }
+
+  if (status === "submitted") {
+    row.submitted_at = submittedDate || today();
+    row.submission_reference = value("submission_reference", 500) || null;
+    row.submission_note = value("submission_note", 2000) || null;
+    row.submission_remarks = value("submission_remarks", 2000) || null;
+    row.status_remarks ||= row.submission_remarks || row.submission_note;
+  }
+
+  if (status === "completed") {
+    row.completed_at = completedDate || today();
+    row.completion_remarks = value("completion_remarks", 2000) || null;
+    row.outcome = value("outcome", 2000) || null;
+    const evidenceUrl = value("evidence_url", 2000);
+    if (evidenceUrl && !/^https?:\/\//i.test(evidenceUrl)) {
+      statusResult(id, "Evidence links must start with http:// or https://.");
+    }
+    row.evidence_url = evidenceUrl || null;
+    row.status_remarks ||= row.completion_remarks || row.outcome;
+  }
+
+  const { data, error } = await supabase.from("events").update(row).eq("id", id).select("id").maybeSingle();
+  if (error) statusResult(id, `Could not update event status: ${error.message}`);
+  if (!data) statusResult(id, "The event status was not changed.");
+
+  revalidatePath("/", "layout");
+  statusResult(id, "Event status updated.");
+}
 
 export async function saveEvent(id: string | null, form: FormData) {
   const supabase = await db();
@@ -91,7 +189,7 @@ async function sendImmediateReminderForRecipients(id: string, selectedRecipientI
   });
   const { data: event, error: eventError } = await adminDb
     .from("events")
-    .select("title,description,start_date,end_date,start_time,end_time,deadline_type,venue,status,date_precision,project_id")
+    .select("title,description,start_date,end_date,start_time,end_time,deadline_type,venue,status,event_status,date_precision,project_id")
     .eq("id", id)
     .maybeSingle();
   if (eventError) return finish("Could not load this event.");
@@ -99,7 +197,8 @@ async function sendImmediateReminderForRecipients(id: string, selectedRecipientI
 
   const dueDate = event.deadline_type && event.end_date ? event.end_date : event.start_date;
   const today = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Colombo" }).format(new Date());
-  if (event.status !== "published" || event.date_precision !== "exact" || !dueDate || dueDate < today) {
+  if (event.status !== "published" || ["cancelled", "completed"].includes(event.event_status)
+      || event.date_precision !== "exact" || !dueDate || dueDate < today) {
     return finish("Only upcoming published events with an exact date can send reminders.");
   }
 
