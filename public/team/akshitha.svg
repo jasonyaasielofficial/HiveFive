@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 360" role="img" aria-labelledby="title desc">
+  <title id="title">Akshitha Vengadesan vector portrait</title>
+  <desc id="desc">A warm illustrated portrait of a woman with long dark hair.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#e9e3ff"/>
+      <stop offset="1" stop-color="#fff1d6"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="360" rx="24" fill="url(#bg)"/>
+  <circle cx="160" cy="145" r="91" fill="#241a31"/>
+  <path d="M61 360c8-78 44-118 99-118s91 40 99 118H61z" fill="#6d5dfc"/>
+  <ellipse cx="160" cy="151" rx="66" ry="82" fill="#c98a64"/>
+  <path d="M95 145c3-70 29-105 69-105 43 0 67 38 67 100-20-25-36-46-42-73-23 36-55 62-94 78z" fill="#241a31"/>
+  <path d="M93 137c-12 65 5 104 38 126-43-11-67-53-56-98 4-17 10-27 18-28zM226 137c12 65-5 104-38 126 43-11 67-53 56-98-4-17-10-27-18-28z" fill="#241a31"/>
+  <ellipse cx="133" cy="152" rx="5" ry="7" fill="#34251f"/>
+  <ellipse cx="187" cy="152" rx="5" ry="7" fill="#34251f"/>
+  <path d="M143 199c10 8 24 8 34 0" fill="none" stroke="#9a5149" stroke-width="5" stroke-linecap="round"/>
+  <path d="M159 158l-7 29h16" fill="none" stroke="#ad7057" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M139 132c-9-5-20-4-28 2M181 134c9-5 20-4 28 2" fill="none" stroke="#241a31" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="98" cy="177" r="7" fill="#e6b842"/>
+  <circle cx="222" cy="177" r="7" fill="#e6b842"/>
+</svg>

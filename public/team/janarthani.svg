@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 360" role="img" aria-labelledby="title desc">
+  <title id="title">Janarthani Krishna vector portrait</title>
+  <desc id="desc">A cheerful illustrated portrait of a woman with a dark braid.</desc>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#dff7ef"/>
+      <stop offset="1" stop-color="#ffe5ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="320" height="360" rx="24" fill="url(#bg)"/>
+  <circle cx="160" cy="145" r="94" fill="#33202d"/>
+  <path d="M53 360c10-78 47-118 107-118 59 0 97 40 107 118H53z" fill="#df6d8a"/>
+  <ellipse cx="160" cy="151" rx="68" ry="84" fill="#bd8060"/>
+  <path d="M92 146c4-69 31-107 70-107 46 0 70 39 70 102-23-26-41-51-48-76-22 37-53 66-92 81z" fill="#33202d"/>
+  <path d="M92 137c-17 62-4 104 35 128-45-9-69-51-59-96 4-17 12-30 24-32zM228 137c17 62 4 104-35 128 45-9 69-51 59-96-4-17-12-30-24-32z" fill="#33202d"/>
+  <ellipse cx="132" cy="152" rx="5" ry="7" fill="#30231f"/>
+  <ellipse cx="188" cy="152" rx="5" ry="7" fill="#30231f"/>
+  <path d="M142 199c11 10 25 10 36 0" fill="none" stroke="#963f4a" stroke-width="5" stroke-linecap="round"/>
+  <path d="M159 158l-7 29h16" fill="none" stroke="#a86c53" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M139 131c-9-5-19-4-27 2M181 133c9-5 19-4 27 2" fill="none" stroke="#33202d" stroke-width="5" stroke-linecap="round"/>
+  <path d="M225 220c24 34 23 77 1 108" fill="none" stroke="#33202d" stroke-width="14" stroke-linecap="round"/>
+  <circle cx="96" cy="177" r="7" fill="#f4c96b"/>
+  <circle cx="224" cy="177" r="7" fill="#f4c96b"/>
+</svg>
