@@ -13,13 +13,14 @@ import {
   TrendingUp,
   Users,
 } from "lucide-react";
+import Image from "next/image";
 
 const coreTeam = [
-  { name: "Jason Yaasiel", linkedin: "https://www.linkedin.com/in/jasonyaasiel" },
-  { name: "Titus Senthilkumaran", linkedin: "https://www.linkedin.com/in/titus-senthilkumaran/" },
-  { name: "Janarthani Krishna", linkedin: "https://www.linkedin.com/in/janarthani-krishna-b532293b9/" },
-  { name: "Akshitha Vengadesan", linkedin: "https://www.linkedin.com/in/akshitha-vengadesan-626531342/" },
-  { name: "Leenus Flaming", linkedin: "https://www.linkedin.com/in/leenus-flaming-6688ab344/" },
+  { name: "Jason Yaasiel", linkedin: "https://www.linkedin.com/in/jasonyaasiel", image: "/team/jason.jpeg" },
+  { name: "Titus Senthilkumaran", linkedin: "https://www.linkedin.com/in/titus-senthilkumaran/", image: "/team/titus.png" },
+  { name: "Janarthani Krishna", linkedin: "https://www.linkedin.com/in/janarthani-krishna-b532293b9/", image: "/team/janarthani.svg" },
+  { name: "Akshitha Vengadesan", linkedin: "https://www.linkedin.com/in/akshitha-vengadesan-626531342/", image: "/team/akshitha.svg" },
+  { name: "Leenus Flaming", linkedin: "https://www.linkedin.com/in/leenus-flaming-6688ab344/", image: "/team/leenus.png" },
 ];
 
 const features = [
@@ -198,19 +199,13 @@ export default function AboutPage() {
                     aria-hidden="true"
                     className="absolute left-2 right-2 top-1/2 h-px -translate-y-1/2 bg-gradient-to-r from-[#ffb000]/80 via-[var(--accent)]/70 to-[var(--accent-2)]/80"
                   />
-                  {coreTeam.map(({ name }, index) => (
+                  {coreTeam.map(({ name, image }, index) => (
                     <li
                       key={name}
-                      className="hf-hex-float relative flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--card)] bg-gradient-to-br from-[var(--accent)] to-[var(--highlight)] text-[9px] font-bold text-white shadow-sm"
+                      className="hf-hex-float relative h-8 w-8 overflow-hidden rounded-full border-2 border-[var(--card)] bg-gradient-to-br from-[var(--accent)] to-[var(--highlight)] shadow-sm"
                       style={{ animationDelay: `${index * 140}ms` }}
                     >
-                      <span aria-hidden="true">
-                        {name
-                          .split(" ")
-                          .filter(Boolean)
-                          .map((part) => part[0]?.toUpperCase())
-                          .join("")}
-                      </span>
+                      <Image src={image} alt="" fill sizes="32px" className="object-cover" />
                       <span className="sr-only">{name}</span>
                     </li>
                   ))}
@@ -248,14 +243,7 @@ export default function AboutPage() {
         </div>
 
         <ul className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-5">
-          {coreTeam.map(({ name, linkedin }, index) => {
-            const initials = name
-              .split(" ")
-              .filter(Boolean)
-              .slice(0, 2)
-              .map((part) => part[0]?.toUpperCase())
-              .join("");
-
+          {coreTeam.map(({ name, linkedin, image }) => {
             return (
               <li
                 key={name}
@@ -270,9 +258,13 @@ export default function AboutPage() {
                     aria-hidden="true"
                     className="absolute -bottom-8 -left-4 h-20 w-20 rounded-full bg-[#ffb000]/10 blur-2xl"
                   />
-                  <span className="relative flex h-[4.5rem] w-[4.5rem] items-center justify-center rounded-full bg-gradient-to-br from-[var(--accent)] to-[var(--highlight)] text-lg font-bold tracking-wide text-white shadow-lg shadow-[var(--accent)]/20 ring-4 ring-[var(--card)] transition duration-300 group-hover:scale-105">
-                    {initials}
-                  </span>
+                  <Image
+                    src={image}
+                    alt={`${name} portrait`}
+                    fill
+                    sizes="(max-width: 640px) 50vw, (max-width: 1024px) 20vw, 220px"
+                    className="object-cover transition duration-500 group-hover:scale-[1.03]"
+                  />
                   <span className="hex absolute bottom-3 right-3 h-3.5 w-4 bg-[#ffb000]" aria-hidden="true" />
                 </div>
                 <div className="flex min-h-16 flex-1 flex-col">
@@ -322,12 +314,13 @@ export default function AboutPage() {
           </div>
           <div className="mt-10 flex items-center gap-3">
             <div className="flex -space-x-2" aria-hidden="true">
-              {coreTeam.map(({ name }) => (
+              {coreTeam.map(({ name, image }) => (
                 <span
                   key={name}
-                  className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-[var(--card)] bg-[var(--soft)] text-[10px] font-bold text-[var(--soft-fg)]"
+                  className="relative h-8 w-8 overflow-hidden rounded-full border-2 border-[var(--card)] bg-[var(--soft)]"
                 >
-                  {name[0]}
+                  <Image src={image} alt="" fill sizes="32px" className="object-cover" />
+                  <span className="sr-only">{name}</span>
                 </span>
               ))}
             </div>
