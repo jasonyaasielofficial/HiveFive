@@ -242,14 +242,14 @@ export default function AboutPage() {
           </p>
         </div>
 
-        <ul className="grid min-w-0 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+        <ul className="grid min-w-0 grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
           {coreTeam.map(({ name, linkedin, image }) => {
             return (
               <li
                 key={name}
-                className="group hf-card relative flex min-w-0 flex-col p-4 transition duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/40 hover:shadow-xl hover:shadow-[var(--accent)]/10 sm:p-5"
+                className="group hf-card relative grid min-w-0 grid-cols-[7.5rem_1fr] gap-x-4 gap-y-3 p-3 transition duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/40 hover:shadow-xl hover:shadow-[var(--accent)]/10 sm:flex sm:flex-col sm:p-5"
               >
-                <div className="relative mb-4 flex h-44 items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-gradient-to-br from-[var(--soft)] via-[var(--card-muted)] to-[var(--card)]">
+                <div className="relative flex h-36 items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-gradient-to-br from-[var(--soft)] via-[var(--card-muted)] to-[var(--card)] sm:mb-4 sm:h-36 lg:h-44">
                   <span
                     aria-hidden="true"
                     className="absolute -right-5 -top-8 h-24 w-24 rounded-full bg-[var(--accent)]/10 blur-2xl transition duration-300 group-hover:bg-[var(--accent)]/20"
@@ -267,16 +267,16 @@ export default function AboutPage() {
                   />
                   <span className="hex absolute bottom-3 right-3 h-3.5 w-4 bg-[#ffb000]" aria-hidden="true" />
                 </div>
-                <div className="flex flex-1 flex-col">
-                  <h3 className="font-display min-h-[3.25rem] text-base font-bold leading-snug tracking-tight sm:text-lg">{name}</h3>
-                  <p className="mt-0.5 text-xs font-medium text-[var(--muted)]">Core Team Member</p>
+                <div className="flex min-w-0 flex-col justify-center">
+                  <h3 className="font-display text-base font-bold leading-snug tracking-tight sm:min-h-[3.25rem] sm:text-lg">{name}</h3>
+                  <p className="mt-1 text-xs font-medium text-[var(--muted)]">Core Team Member</p>
                 </div>
                 <a
                   href={linkedin}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={`${name} on LinkedIn (opens in a new tab)`}
-                  className="mt-4 inline-flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/60 px-3 py-2 text-xs font-semibold transition hover:border-[var(--accent)]/40 hover:bg-[var(--soft)] hover:text-[var(--soft-fg)]"
+                  className="col-span-2 inline-flex w-full items-center justify-between gap-2 rounded-lg border border-[var(--line)] bg-[var(--card-muted)]/60 px-3 py-2 text-xs font-semibold transition hover:border-[var(--accent)]/40 hover:bg-[var(--soft)] hover:text-[var(--soft-fg)] sm:col-span-auto sm:mt-4"
                 >
                   <span className="inline-flex items-center gap-2">
                     <svg aria-hidden="true" viewBox="0 0 24 24" className="h-[15px] w-[15px] fill-current text-[#0A66C2]">
