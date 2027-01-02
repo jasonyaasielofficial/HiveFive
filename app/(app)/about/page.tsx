@@ -249,7 +249,7 @@ export default function AboutPage() {
                 key={name}
                 className="group hf-card relative flex min-w-0 flex-col p-4 transition duration-300 hover:-translate-y-1 hover:border-[var(--accent)]/40 hover:shadow-xl hover:shadow-[var(--accent)]/10 sm:p-5"
               >
-                <div className="relative mb-4 flex h-32 items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-gradient-to-br from-[var(--soft)] via-[var(--card-muted)] to-[var(--card)] sm:h-36">
+                <div className="relative mb-4 flex h-44 items-center justify-center overflow-hidden rounded-xl border border-[var(--line)] bg-gradient-to-br from-[var(--soft)] via-[var(--card-muted)] to-[var(--card)]">
                   <span
                     aria-hidden="true"
                     className="absolute -right-5 -top-8 h-24 w-24 rounded-full bg-[var(--accent)]/10 blur-2xl transition duration-300 group-hover:bg-[var(--accent)]/20"
@@ -267,9 +267,9 @@ export default function AboutPage() {
                   />
                   <span className="hex absolute bottom-3 right-3 h-3.5 w-4 bg-[#ffb000]" aria-hidden="true" />
                 </div>
-                <div className="flex min-h-16 flex-1 flex-col">
-                  <h3 className="font-display text-base font-bold leading-snug tracking-tight sm:text-lg">{name}</h3>
-                  <p className="mt-1 text-xs font-medium text-[var(--muted)]">Core Team Member</p>
+                <div className="flex flex-1 flex-col">
+                  <h3 className="font-display min-h-[3.25rem] text-base font-bold leading-snug tracking-tight sm:text-lg">{name}</h3>
+                  <p className="mt-0.5 text-xs font-medium text-[var(--muted)]">Core Team Member</p>
                 </div>
                 <a
                   href={linkedin}
